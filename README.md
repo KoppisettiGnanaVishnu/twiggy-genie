@@ -2,7 +2,7 @@
 
 Order food from any AI assistant, over MCP.
 
-**Status: in progress.** Done so far: catalogue database, accounts and profiles.
+**Status: in progress.** Done so far: catalogue database, accounts, profiles, search and menus.
 
 ## The three pieces
 
@@ -50,6 +50,14 @@ curl -X POST http://127.0.0.1:8000/api/eval/token -H "Content-Type: application/
 ```
 
 Send it with later requests as `Authorization: Bearer <token>`.
+
+## Rules worth knowing
+
+- **Delivery time** = preparation time + travel time. Travel uses the straight-line distance at 25 km/h.
+- **Delivery fee** is a flat ₹30. The `max_total` search filter includes it.
+- **Closed** means `is_open` is false in the dataset. `open_hours` is only shown to users.
+- **Diet and allergens** are checked in one function, `core/safety.py`, which every feature uses.
+- **Restaurant descriptions** are never returned, because some contain prompt injections.
 
 ## Run the tests
 
