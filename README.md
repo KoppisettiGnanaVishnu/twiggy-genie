@@ -2,7 +2,7 @@
 
 Order food from any AI assistant, over MCP.
 
-**Status: in progress.** Done so far: catalogue database, accounts, profiles, search and menus.
+**Status: in progress.** The Commerce API is done: accounts, search, menus, carts and orders.
 
 ## The three pieces
 
@@ -57,6 +57,10 @@ Send it with later requests as `Authorization: Bearer <token>`.
 - **Delivery fee** is a flat ₹30. The `max_total` search filter includes it.
 - **Closed** means `is_open` is false in the dataset. `open_hours` is only shown to users.
 - **Diet and allergens** are checked in one function, `core/safety.py`, which every feature uses.
+- **Ordering takes two steps:** a preview returns a confirmation id, and placing the order needs it. The id lasts 10 minutes, works once, belongs to one user, and stops working if anything in the order changes.
+- **Above ₹2,000** (including delivery), placing the order first returns a second confirmation id, so the user is asked again.
+- **Order status** is worked out from the order's age, so it survives a server restart. The simulation is faster than real life: accepted after 20 seconds, preparing after 2 minutes, out for delivery after 4, delivered after 6.
+- **Cancelling** works until the restaurant starts preparing the food.
 - **Restaurant descriptions** are never returned, because some contain prompt injections.
 
 ## Run the tests
