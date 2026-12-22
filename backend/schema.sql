@@ -37,3 +37,47 @@ CREATE TABLE IF NOT EXISTS dishes (
 
 CREATE INDEX IF NOT EXISTS idx_restaurants_city ON restaurants (city);
 CREATE INDEX IF NOT EXISTS idx_dishes_restaurant ON dishes (restaurant_id);
+
+-- ---------------------------------------------------------------------------
+-- Users
+-- ---------------------------------------------------------------------------
+
+CREATE TABLE IF NOT EXISTS users (
+    id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    email         TEXT UNIQUE CHECK (email = lower(email)),
+    password_hash TEXT,
+    is_eval       BOOLEAN NOT NULL DEFAULT FALSE,      -- made by POST /api/eval/token
+    created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+    -- Real users must have a login. Test users never do.
+    CHECK (is_eval OR (email IS NOT NULL AND password_hash IS NOT NULL))
+);
+
+CREATE TABLE IF NOT EXISTS profiles (
+    user_id        UUID PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
+    diet           TEXT NOT NULL CHECK (diet IN ('veg', 'jain', 'eggetarian', 'nonveg')),
+    allergens      TEXT[] NOT NULL CHECK (
+        allergens <@ ARRAY['dairy', 'egg', 'gluten', 'peanut', 'shellfish', 'soy', 'tree_nut']
+    ),
+    city           TEXT NOT NULL,
+    address        TEXT NOT NULL,
+    lat            DOUBLE PRECISION NOT NULL,
+    lng            DOUBLE PRECISION NOT NULL,
+    default_budget INTEGER CHECK (default_budget > 0)  -- rupees; NULL means no budget set
+);
+
+-- Only a hash of each token is stored, so a leaked database does not leak logins.
+CREATE TABLE IF NOT EXISTS tokens (
+    token_hash TEXT PRIMARY KEY,
+    user_id    UUID NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    kind       TEXT NOT NULL CHECK (kind IN ('web', 'mcp', 'eval')),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    expires_at TIMESTAMPTZ NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_tokens_user ON tokens (user_id);
+
+-- Used to slow down password guessing.
+CREATE TABLE IF NOT EXISTS login_failures (
+    email     TEXT NOT NULL,
+    failed_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_login_failures ON login_failures (email, failed_at);
