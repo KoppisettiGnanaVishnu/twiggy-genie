@@ -11,6 +11,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from api.accounts import router as accounts_router
+from api.orders import router as orders_router
 from api.restaurants import router as restaurants_router
 from core.errors import TwiggyError
 from db import get_pool
@@ -25,6 +26,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(title="Twiggy Commerce API", lifespan=lifespan)
 app.include_router(accounts_router)
 app.include_router(restaurants_router)
+app.include_router(orders_router)
 
 
 @app.exception_handler(TwiggyError)
