@@ -81,3 +81,59 @@ CREATE TABLE IF NOT EXISTS login_failures (
     failed_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS idx_login_failures ON login_failures (email, failed_at);
+
+-- ---------------------------------------------------------------------------
+-- Carts and orders
+-- ---------------------------------------------------------------------------
+
+-- One cart per user, holding dishes from one restaurant.
+CREATE TABLE IF NOT EXISTS carts (
+    user_id         UUID PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
+    -- Allergens the user mentioned for this order only, on top of their profile.
+    extra_allergens TEXT[] NOT NULL DEFAULT '{}' CHECK (
+        extra_allergens <@ ARRAY['dairy', 'egg', 'gluten', 'peanut', 'shellfish', 'soy', 'tree_nut']
+    )
+);
+
+CREATE TABLE IF NOT EXISTS cart_items (
+    user_id  UUID NOT NULL REFERENCES carts (user_id) ON DELETE CASCADE,
+    dish_id  TEXT NOT NULL REFERENCES dishes (id),
+    quantity SMALLINT NOT NULL CHECK (quantity BETWEEN 1 AND 50),
+    PRIMARY KEY (user_id, dish_id)
+);
+
+-- Proof that the user was shown an exact order. place_order needs one.
+CREATE TABLE IF NOT EXISTS confirmations (
+    id          TEXT PRIMARY KEY,
+    user_id     UUID NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    fingerprint TEXT NOT NULL,                      -- hash of everything the user was shown
+    is_second   BOOLEAN NOT NULL,                   -- TRUE after being asked again above ₹2,000
+    expires_at  TIMESTAMPTZ NOT NULL,
+    used_at     TIMESTAMPTZ
+);
+
+-- Names, prices and address are copies, so later changes never rewrite old orders.
+CREATE TABLE IF NOT EXISTS orders (
+    id              TEXT PRIMARY KEY,
+    user_id         UUID NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    confirmation_id TEXT NOT NULL UNIQUE REFERENCES confirmations (id),
+    restaurant_id   TEXT NOT NULL REFERENCES restaurants (id),
+    restaurant_name TEXT NOT NULL,
+    address         TEXT NOT NULL,
+    subtotal        INTEGER NOT NULL CHECK (subtotal > 0),
+    delivery_fee    INTEGER NOT NULL CHECK (delivery_fee >= 0),
+    total           INTEGER NOT NULL CHECK (total = subtotal + delivery_fee),
+    eta_minutes     SMALLINT NOT NULL,
+    placed_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
+    cancelled_at    TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS idx_orders_user ON orders (user_id, placed_at DESC);
+
+CREATE TABLE IF NOT EXISTS order_items (
+    order_id TEXT NOT NULL REFERENCES orders (id) ON DELETE CASCADE,
+    dish_id  TEXT NOT NULL REFERENCES dishes (id),
+    name     TEXT NOT NULL,
+    price    INTEGER NOT NULL,
+    quantity SMALLINT NOT NULL CHECK (quantity > 0),
+    PRIMARY KEY (order_id, dish_id)
+);

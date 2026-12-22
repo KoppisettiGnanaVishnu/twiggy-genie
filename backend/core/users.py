@@ -94,10 +94,18 @@ def check_login(conn: Connection, email: str, password: str) -> UUID | None:
 
 def get_profile(conn: Connection, user_id: UUID) -> dict:
     return conn.execute(
-        """SELECT u.email, p.diet, p.allergens, p.city, p.address, p.lat, p.lng, p.default_budget
-           FROM profiles p JOIN users u ON u.id = p.user_id WHERE p.user_id = %s""",
+        """SELECT u.email, p.diet, p.allergens, p.city, p.address, p.lat, p.lng, p.default_budget,
+                  coalesce(c.extra_allergens, '{}') AS extra_allergens
+           FROM profiles p JOIN users u ON u.id = p.user_id
+           LEFT JOIN carts c ON c.user_id = p.user_id
+           WHERE p.user_id = %s""",
         (user_id,),
     ).fetchone()
+
+
+def allergens_to_avoid(profile: dict) -> set[str]:
+    """The saved allergens plus the ones mentioned for the current order."""
+    return set(profile["allergens"]) | set(profile["extra_allergens"])
 
 
 def update_profile(conn: Connection, user_id: UUID, changes: dict) -> dict:

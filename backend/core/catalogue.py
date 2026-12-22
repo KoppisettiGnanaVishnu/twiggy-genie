@@ -17,7 +17,7 @@ from .diet import normalise_allergens, normalise_diet
 from .errors import TwiggyError
 from .geo import distance_km
 from .safety import unsafe_reasons
-from .users import get_profile
+from .users import allergens_to_avoid, get_profile
 
 DISHES_PER_RESTAURANT = 4
 
@@ -111,7 +111,7 @@ class Menu(BaseModel):
     note: str | None = Field(description="Set if this restaurant can't deliver to the user now.")
 
 
-def _load_dishes(conn: Connection, where: str, value: str, address: dict) -> list[dict]:
+def load_dishes(conn: Connection, where: str, value: str | list[str], address: dict) -> list[dict]:
     """Loads dishes with their restaurant's details. `where` is fixed text from this file."""
     rows = conn.execute(
         f"""SELECT d.id, d.name, d.price, d.veg_type, d.jain_friendly, d.spice_level,
@@ -171,9 +171,9 @@ def search(conn: Connection, user_id: UUID, filters: SearchFilters) -> SearchRes
     diets = {profile["diet"]}
     if filters.diet:
         diets.add(normalise_diet(filters.diet))
-    allergens = set(profile["allergens"]) | set(normalise_allergens(filters.exclude_allergens))
+    allergens = allergens_to_avoid(profile) | set(normalise_allergens(filters.exclude_allergens))
 
-    dishes = _load_dishes(conn, "r.city = %s", city, profile)
+    dishes = load_dishes(conn, "r.city = %s", city, profile)
     cuisines = ", ".join(sorted({d["cuisine"] for d in dishes}))
     checked, removed = 0, Counter()
 
@@ -276,7 +276,7 @@ def search(conn: Connection, user_id: UUID, filters: SearchFilters) -> SearchRes
 def get_menu(conn: Connection, user_id: UUID, restaurant_id: str) -> Menu:
     """Shows every dish. Unsafe ones are marked, not hidden, so the user can see why."""
     profile = get_profile(conn, user_id)
-    dishes = _load_dishes(conn, "r.id = %s", restaurant_id.strip().upper(), profile)
+    dishes = load_dishes(conn, "r.id = %s", restaurant_id.strip().upper(), profile)
     if not dishes:
         raise TwiggyError("RESTAURANT_NOT_FOUND", "There is no restaurant with that id.", 404)
 
@@ -289,7 +289,7 @@ def get_menu(conn: Connection, user_id: UUID, restaurant_id: str) -> Menu:
 
     menu_dishes = []
     for dish in dishes:
-        why_not = unsafe_reasons(dish, {profile["diet"]}, set(profile["allergens"]))
+        why_not = unsafe_reasons(dish, {profile["diet"]}, allergens_to_avoid(profile))
         menu_dishes.append(MenuDish(**dish, can_order=not why_not and note is None, why_not=why_not))
     return Menu(
         restaurant=Restaurant(**_restaurant_fields(first, profile)),
