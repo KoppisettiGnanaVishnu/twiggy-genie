@@ -2,7 +2,7 @@
 
 Order food from any AI assistant, over MCP.
 
-**Status: in progress.** Phase 1 (catalogue database) is done.
+**Status: in progress.** Done so far: catalogue database, accounts and profiles.
 
 ## The three pieces
 
@@ -32,6 +32,33 @@ python backend/check_data.py
 ```
 
 `seed.py` creates the tables and loads 120 restaurants and 3,000 dishes. `check_data.py` confirms the counts.
+
+## Run the API
+
+```
+uvicorn main:app --app-dir backend --reload
+```
+
+Open http://127.0.0.1:8000/docs to try every endpoint in the browser.
+
+## Get a test token
+
+This creates a fresh test user and returns a bearer token:
+
+```
+curl -X POST http://127.0.0.1:8000/api/eval/token -H "Content-Type: application/json" -d '{"diet": "veg", "allergens": ["peanut"], "city": "Bengaluru", "budget": 500}'
+```
+
+Send it with later requests as `Authorization: Bearer <token>`.
+
+## Run the tests
+
+```
+pip install -r backend/requirements-dev.txt
+pytest
+```
+
+Tests use their own database, `twiggy_test`, on the same Postgres server. It is created automatically.
 
 ## AI assistance
 
