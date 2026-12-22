@@ -3,15 +3,28 @@
 Run from the project root:  uvicorn main:app --app-dir backend --reload
 """
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from api.accounts import router as accounts_router
+from api.restaurants import router as restaurants_router
 from core.errors import TwiggyError
+from db import get_pool
 
-app = FastAPI(title="Twiggy Commerce API")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    yield  # the server runs here
+    get_pool().close()
+
+
+app = FastAPI(title="Twiggy Commerce API", lifespan=lifespan)
 app.include_router(accounts_router)
+app.include_router(restaurants_router)
 
 
 @app.exception_handler(TwiggyError)
