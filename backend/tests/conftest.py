@@ -5,10 +5,14 @@ They never touch the real twiggy data.
 """
 
 import os
+import threading
+import time
 import uuid
+from contextlib import contextmanager
 
 import psycopg
 import pytest
+import uvicorn
 from psycopg import sql
 from psycopg.conninfo import conninfo_to_dict, make_conninfo
 
@@ -37,6 +41,20 @@ import seed  # noqa: E402
 from main import app  # noqa: E402
 
 
+@contextmanager
+def serve(asgi_app):
+    server = uvicorn.Server(uvicorn.Config(asgi_app, port=0, log_level="warning"))
+    thread = threading.Thread(target=server.run)
+    thread.start()
+    while not server.started:
+        assert thread.is_alive(), "The server failed to start."
+        time.sleep(0.05)
+    port = server.servers[0].sockets[0].getsockname()[1]
+    yield f"http://127.0.0.1:{port}"
+    server.should_exit = True
+    thread.join()
+
+
 @pytest.fixture(scope="session", autouse=True)
 def clean_database():
     seed.main()
@@ -49,6 +67,13 @@ def clean_database():
 @pytest.fixture(scope="session")
 def client():
     return TestClient(app)
+
+
+@pytest.fixture(scope="session")
+def base_url():
+    """Runs the real server on a free port."""
+    with serve(app) as url:
+        yield url
 
 
 @pytest.fixture
