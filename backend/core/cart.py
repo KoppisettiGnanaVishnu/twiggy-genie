@@ -105,7 +105,7 @@ def add_to_cart(
     exclude_allergens: list[str] | None = None,
 ) -> Cart:
     if exclude_allergens:
-        _avoid_for_this_order(conn, user_id, normalise_allergens(exclude_allergens))
+        avoid_for_this_order(conn, user_id, normalise_allergens(exclude_allergens))
     lock_cart(conn, user_id)
     profile = get_profile(conn, user_id)
 
@@ -171,7 +171,8 @@ def _save_quantity(conn: Connection, user_id: UUID, dish_id: str, quantity: int)
     )
 
 
-def _avoid_for_this_order(conn: Connection, user_id: UUID, allergens: list[str]) -> None:
+def avoid_for_this_order(conn: Connection, user_id: UUID, allergens: list[str]) -> None:
+    """Remembers allergens until the order is placed or the user clears the cart."""
     conn.execute(
         """INSERT INTO carts (user_id, extra_allergens) VALUES (%s, %s)
            ON CONFLICT (user_id) DO UPDATE SET extra_allergens = ARRAY(

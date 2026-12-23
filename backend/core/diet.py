@@ -18,10 +18,10 @@ _DIET_WORDS = {
 
 # One word can mean more than one allergen: "nuts" blocks peanuts and tree nuts.
 _ALLERGEN_WORDS = {
-    "dairy": ["dairy", "milk", "lactose"],
-    "egg": ["egg", "eggs"],
+    "dairy": ["dairy", "milk", "lactose", "doodh"],
+    "egg": ["egg", "eggs", "anda"],
     "gluten": ["gluten", "wheat"],
-    "peanut": ["peanut", "peanuts", "groundnut", "groundnuts", "nut", "nuts"],
+    "peanut": ["peanut", "peanuts", "groundnut", "groundnuts", "mungfali", "nut", "nuts"],
     "shellfish": ["shellfish", "prawn", "prawns", "shrimp", "crab"],
     "soy": ["soy", "soya", "soybean", "soybeans"],
     "tree_nut": [
@@ -44,11 +44,16 @@ def normalise_diet(value: str) -> str:
     return diet
 
 
+def allergens_named(word: str) -> list[str]:
+    """'groundnuts' gives ['peanut']. A word that isn't an allergen gives []."""
+    word = _squash(word)
+    return [name for name, words in _ALLERGEN_WORDS.items() if word in words]
+
+
 def normalise_allergens(values: list[str]) -> list[str]:
     found: set[str] = set()
     for value in values:
-        word = _squash(value)
-        matches = [name for name, words in _ALLERGEN_WORDS.items() if word in words]
+        matches = allergens_named(value)
         if not matches:
             raise TwiggyError(
                 "UNKNOWN_ALLERGEN",

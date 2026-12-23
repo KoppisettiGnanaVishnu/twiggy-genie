@@ -228,6 +228,18 @@ def list_orders(conn: Connection, user_id: UUID, limit: int = 20) -> list[Order]
     return [_build_order(row, [i for i in items if i["order_id"] == row["id"]]) for row in rows]
 
 
+def usual_dishes(conn: Connection, user_id: UUID) -> list[dict]:
+    """The dishes this user has ordered most, for "your usual?"."""
+    return conn.execute(
+        """SELECT i.dish_id, i.name, o.restaurant_name, count(*) AS times_ordered
+           FROM order_items i JOIN orders o ON o.id = i.order_id
+           WHERE o.user_id = %s AND o.cancelled_at IS NULL
+           GROUP BY i.dish_id, i.name, o.restaurant_name
+           ORDER BY times_ordered DESC, max(o.placed_at) DESC LIMIT 3""",
+        (user_id,),
+    ).fetchall()
+
+
 def track_order(conn: Connection, user_id: UUID, order_id: str | None = None) -> Order:
     """Without an id, returns the latest order."""
     if order_id is None:
