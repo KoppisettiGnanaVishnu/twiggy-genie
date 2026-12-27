@@ -44,6 +44,13 @@ def normalise_diet(value: str) -> str:
     return diet
 
 
+def diet_named(word: str) -> str | None:
+    """'vegetarian' gives 'veg'. A word that isn't a diet gives None."""
+    word = _squash(word)
+    diet = _DIET_WORDS.get(word, word)
+    return diet if diet in DIETS else None
+
+
 def allergens_named(word: str) -> list[str]:
     """'groundnuts' gives ['peanut']. A word that isn't an allergen gives []."""
     word = _squash(word)

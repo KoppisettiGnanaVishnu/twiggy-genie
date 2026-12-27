@@ -4,6 +4,7 @@ Restaurant descriptions are never read here. Some contain hidden instructions
 for AI agents, and text that is never loaded can't trick anyone.
 """
 
+import re
 from collections import Counter
 from difflib import get_close_matches
 from typing import Annotated, Literal
@@ -13,7 +14,7 @@ from psycopg import Connection
 from pydantic import BaseModel, Field
 
 from .delivery import DELIVERY_FEE, travel_minutes
-from .diet import normalise_allergens, normalise_diet
+from .diet import allergens_named, diet_named, normalise_allergens, normalise_diet
 from .errors import TwiggyError
 from .geo import distance_km
 from .safety import unsafe_reasons
@@ -186,6 +187,34 @@ def _matches_words(name: str, query: str) -> bool:
     return True
 
 
+# Words that describe a wish but are never part of a dish name.
+_FILLER = {
+    "food", "dish", "dishes", "meal", "meals", "dinner", "lunch", "breakfast", "snack", "snacks",
+    "something", "some", "any", "a", "good", "nice", "tasty", "light", "for", "with", "me",
+}
+
+
+def _read_wish(query: str) -> tuple[str, set[str], set[str], bool]:
+    """Splits 'spicy vegetarian dinner, dairy-free' into what it says.
+
+    Returns the words left for a name, the diets, the allergens to avoid, and whether it must be
+    spicy. Assistants often put a whole wish in `query`. Diets and allergens found here are only
+    ever added, so a wish can make a search stricter but never looser.
+    """
+    diets, allergens, left, spicy = set(), set(), [], False
+    for word in re.findall(r"[\w-]+", re.sub(r"[ -]free\b", "-free", query.lower())):
+        blocked = allergens_named(word.removesuffix("-free")) if word.endswith("-free") else []
+        if blocked:
+            allergens.update(blocked)
+        elif diet := diet_named(word):
+            diets.add(diet)
+        elif word == "spicy":
+            spicy = True
+        elif word not in _FILLER:
+            left.append(word)
+    return " ".join(left), diets, allergens, spicy
+
+
 def _list_restaurants(dishes: list[dict]) -> str:
     """'Dosa Cafe 8 (Street Food), ...' for up to three restaurants."""
     names = {d["restaurant_name"]: d["cuisine"] for d in dishes}
@@ -223,6 +252,16 @@ def search(conn: Connection, user_id: UUID, filters: SearchFilters) -> SearchRes
 
     if filters.query:
         found = [d for d in dishes if _matches_words(d["name"], filters.query)]
+        if not found:  # perhaps it is a wish, such as "vegetarian dinner" or "chinese food"
+            name, more_diets, more_allergens, spicy = _read_wish(filters.query)
+            found = [d for d in dishes if _matches_words(d["name"], name)] or [
+                d for d in dishes if _matches_words(d["cuisine"], name)
+            ]
+            if found:
+                diets |= more_diets
+                allergens |= more_allergens
+                if spicy:
+                    filters = filters.model_copy(update={"min_spice": max(3, filters.min_spice or 0)})
         if not found:
             # Say so if the words are a restaurant's name, but never mix the two up:
             # 'biryani' must not return a chicken roll from 'Biryani Express'.

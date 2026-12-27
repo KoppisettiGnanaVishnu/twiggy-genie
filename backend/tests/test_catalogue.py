@@ -226,3 +226,23 @@ def test_filters_of_the_full_list(conn):
     assert mine.total == mine.can_order > 0
     prices = [d.price for d in mine.dishes]
     assert prices == sorted(prices) and prices[-1] <= 200
+
+
+@pytest.mark.parametrize("query, fits", [
+    ("vegetarian dinner", lambda d: d["veg_type"] == "veg"),
+    ("jain food", lambda d: d["jain_friendly"]),
+    ("something dairy-free", lambda d: "dairy" not in d["allergens"]),
+    ("gluten free meal", lambda d: "gluten" not in d["allergens"]),
+    ("spicy paneer", lambda d: "Paneer" in d["name"] and d["spice_level"] >= 3),
+    ("dessert", lambda d: RESTAURANTS[d["restaurant_id"]]["cuisine"] == "Desserts"),
+])
+def test_a_whole_wish_in_the_query_is_understood(search, query, fits):
+    found = [DISHES[d.id] for r in search(query=query, limit=20).restaurants for d in r.dishes]
+    assert found and all(fits(d) for d in found)
+
+
+def test_a_wish_never_loosens_the_profile(search):
+    result = search(user_diet="jain", allergens=("peanut",), query="nonveg food", limit=20)
+    found = [DISHES[d.id] for r in result.restaurants for d in r.dishes]
+    assert found and all(d["jain_friendly"] and "peanut" not in d["allergens"] for d in found)
+    assert "No dish" in search(query="unicorn dinner").note
