@@ -16,11 +16,10 @@ export const EMPTY_PROFILE: ProfileValues = {
   diet: "veg", allergens: [], city: "Bengaluru", address: "", default_budget: 500,
 };
 
-/** The same fields for signing up and for editing a profile. */
-export function ProfileFields({ value, onChange }: {
-  value: ProfileValues; onChange: (value: ProfileValues) => void;
-}) {
-  const set = (change: Partial<ProfileValues>) => onChange({ ...value, ...change });
+type FoodRules = { diet: Diet; allergens: string[] };
+
+/** Diet and allergens, for an account or for a guest at a friend's table. */
+export function FoodFields({ value, onChange }: { value: FoodRules; onChange: (change: Partial<FoodRules>) => void }) {
   return (
     <>
       <fieldset>
@@ -28,7 +27,7 @@ export function ProfileFields({ value, onChange }: {
         <div className="choices">
           {DIETS.map(([diet, label]) => (
             <label key={diet} className="choice">
-              <input type="radio" name="diet" checked={value.diet === diet} onChange={() => set({ diet })} />
+              <input type="radio" name="diet" checked={value.diet === diet} onChange={() => onChange({ diet })} />
               {label}
             </label>
           ))}
@@ -40,7 +39,7 @@ export function ProfileFields({ value, onChange }: {
           {ALLERGENS.map((name) => (
             <label key={name} className="choice never">
               <input type="checkbox" checked={value.allergens.includes(name)}
-                onChange={(e) => set({
+                onChange={(e) => onChange({
                   allergens: e.target.checked
                     ? [...value.allergens, name] : value.allergens.filter((a) => a !== name),
                 })} />
@@ -49,6 +48,18 @@ export function ProfileFields({ value, onChange }: {
           ))}
         </div>
       </fieldset>
+    </>
+  );
+}
+
+/** The same fields for signing up and for editing a profile. */
+export function ProfileFields({ value, onChange }: {
+  value: ProfileValues; onChange: (value: ProfileValues) => void;
+}) {
+  const set = (change: Partial<ProfileValues>) => onChange({ ...value, ...change });
+  return (
+    <>
+      <FoodFields value={value} onChange={set} />
       <div className="pair">
         <label className="field">City
           <select value={value.city} onChange={(e) => set({ city: e.target.value, address: "" })}>

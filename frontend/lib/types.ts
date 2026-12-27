@@ -35,6 +35,11 @@ export type Cart = {
   problems: string[];
 };
 
+/** One friend's share of a dish in a group order. */
+export type Pick = { dish_id: string; name: string; quantity: number };
+export type Group = { code: string; guests: string[]; picks: Pick[] };
+export type HostView = { group: Group | null; cart: Cart };
+
 export type Preview = { cart: Cart; address: string; warnings?: string[]; confirmation_id?: string };
 
 export type Order = {
@@ -74,6 +79,12 @@ export type ListedDish = Dish & {
   restaurant_id: string; restaurant_name: string; cuisine: string; city: string;
 };
 export type DishList = { dishes: ListedDish[]; total: number; can_order: number; pages: number };
+
+/** What a friend sees after opening the shared link. */
+export type Table = {
+  host_name: string; restaurant_name: string; items: CartItem[]; total: number;
+  guests: string[]; picks: Pick[]; you: string | null; mine: Record<string, number>; menu: ListedDish[];
+};
 
 export type Step = { tool: string; ok: boolean; text: string };
 

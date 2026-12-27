@@ -235,6 +235,28 @@ fieldset { border: 0; padding: 0; }
 .confirm, .actions { display: grid; gap: 8px; } .actions .pill { min-height: 56px; font-size: 1.12rem; } .actions .plain { justify-self: center; }
 .actions { position: sticky; bottom: 0; background: #fff; padding: 12px 0 14px; margin-top: auto; }
 
+.friends { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; align-items: center; text-align: left; background: #fff6d9; border-radius: 18px; padding: 12px 18px; line-height: 1.35; transition: background .25s; }
+.friends:hover { background: #ffedb0; } .friends span { grid-column: 1; color: var(--soft); font-size: .95rem; overflow-wrap: anywhere; } .friends em { grid-area: 1 / 2 / 3; font-style: normal; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+.who-picked { display: block; flex-basis: 100%; color: var(--go); font-weight: 600; font-size: .92rem; overflow-wrap: anywhere; }
+
+/* Group orders */
+.together { margin: 64px var(--gap) 0; border-radius: 32px; background: var(--turmeric); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); align-items: center; gap: 4vw; overflow: hidden; }
+.together img { width: 108%; margin: -40px 0 -60px -14%; filter: drop-shadow(0 24px 20px #1d131052); transition: transform 1.2s var(--calm); } .together:hover img { transform: rotate(14deg); }
+.together > div { display: grid; gap: 16px; justify-items: start; padding: 44px 4vw 44px 0; } .together h2 { font-size: clamp(30px, 4vw, 60px); } .together p { font-size: 1.15rem; max-width: 46ch; }
+.together .pill { background: var(--text); color: #fff; }
+.link { display: flex; gap: 8px; } .link input { flex: 1; min-height: 50px; border: 2px solid var(--line); border-radius: 14px; padding: 8px 14px; font-weight: 500; text-overflow: ellipsis; }
+.share-row { display: flex; flex-wrap: wrap; gap: 6px 20px; align-items: center; } .share-row a { min-height: 44px; display: inline-flex; align-items: center; font-weight: 600; color: inherit; text-underline-offset: 4px; }
+.table-hero { position: relative; min-height: min(52vh, 460px); display: grid; align-items: end; color: #fff; background: var(--text); overflow: hidden; }
+.table-hero > img { position: absolute; inset: 0; width: 100%; height: 100%; animation: drift 16s ease-out both; }
+.table-hero::before { content: ""; position: absolute; z-index: 1; inset: 0; background: linear-gradient(0deg, #140a07f2, #140a0799 55%, #140a0759); }
+.table-hero > .bar { position: absolute; z-index: 2; inset: 0 0 auto; padding: 20px var(--gap); } .table-hero > .bar a { color: inherit; text-decoration: none; }
+.table-hero > div { position: relative; z-index: 2; padding: 110px var(--gap) 34px; display: grid; gap: 14px; } .table-hero h1 { font-size: clamp(38px, 6vw, 92px); overflow-wrap: anywhere; } .table-hero p { font-size: 1.2rem; max-width: 56ch; }
+.join { max-width: 620px; margin: 0 auto; padding: 44px 18px 90px; display: grid; gap: 22px; } .join .pill { justify-self: start; }
+.on-table { padding: 40px var(--gap) 0; display: grid; gap: 18px; } .on-table ul { display: flex; flex-wrap: wrap; gap: 12px; }
+.on-table li { display: flex; align-items: center; gap: 12px; background: var(--pale); border-radius: 99px; padding: 6px 22px 6px 6px; font-weight: 600; line-height: 1.25; animation: in .5s; } .on-table li img { width: 56px; height: 56px; border-radius: 50%; }
+.table-page .grid { padding: 24px var(--gap) 130px; } .table-page > h2 { padding: 48px var(--gap) 0; font-size: clamp(28px, 3.4vw, 50px); }
+.table-page .problem { margin: 16px var(--gap) 0; }
+
 /* Orders */
 .order { display: grid; gap: 16px; padding-bottom: 22px; }
 .order > :not(img) { margin: 0 24px; }
@@ -288,6 +310,7 @@ dialog.side[open] { animation: slide .55s var(--calm); }
   .row-section > header > div { display: none; }
 }
 @media (max-width: 560px) {
+  .together { grid-template-columns: 1fr; margin-top: 48px; } .together img { width: 74%; margin: -34px auto 0; } .together > div { padding: 0 24px 30px; }
   .logo { font-size: 1.2rem; } .say > p:not(.problem) { font-size: 1.05rem; } .guest { padding: 4px 13px; font-size: .95rem; } .guest small { display: none; }
   .askbox .pill { padding: 8px 18px; } .askbox input { padding-left: 16px; font-size: 1rem; }
   .label { display: grid; gap: 2px; inset: auto 12px 10px; font-size: .95rem; } .label b { font-size: 1.02rem; }

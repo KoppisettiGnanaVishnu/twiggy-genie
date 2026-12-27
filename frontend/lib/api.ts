@@ -15,8 +15,10 @@ export class ApiError extends Error {
   }
 }
 
-async function send(method: string, path: string, body?: unknown, signal?: AbortSignal) {
-  const headers: Record<string, string> = {};
+async function send(
+  method: string, path: string, body?: unknown, signal?: AbortSignal, extra?: Record<string, string>,
+) {
+  const headers: Record<string, string> = { ...extra };
   const token = savedToken();
   if (token) headers.Authorization = `Bearer ${token}`;
   if (body !== undefined) headers["Content-Type"] = "application/json";
@@ -38,8 +40,10 @@ async function send(method: string, path: string, body?: unknown, signal?: Abort
   return response;
 }
 
-export async function api<T>(method: string, path: string, body?: unknown): Promise<T> {
-  const response = await send(method, path, body);
+export async function api<T>(
+  method: string, path: string, body?: unknown, headers?: Record<string, string>,
+): Promise<T> {
+  const response = await send(method, path, body, undefined, headers);
   return response.status === 204 ? (undefined as T) : response.json();
 }
 

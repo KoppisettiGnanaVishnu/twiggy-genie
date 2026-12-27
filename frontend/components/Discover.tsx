@@ -46,8 +46,9 @@ function Row({ title, children }: { title: string; children: React.ReactNode }) 
   );
 }
 
-export function Discover({ profile, rules, returning, cart, onAsk }: {
+export function Discover({ profile, rules, returning, cart, friends, onAsk, onShare }: {
   profile: Profile; rules: string; returning: boolean; cart: CartTools; onAsk: (text: string) => void;
+  friends?: string[]; onShare: () => void;
 }) {
   const [text, setText] = useState("");
   const [rows, setRows] = useState<{ title: string; dishes: ListedDish[] }[]>([]);
@@ -129,6 +130,15 @@ export function Discover({ profile, rules, returning, cart, onAsk }: {
           {row.dishes.map((dish) => <DishCard key={dish.id} dish={dish} cart={cart} onPlace={(name) => look({ query: name })} />)}
         </Row>
       ))}
+
+      <section className="together">
+        <img src="/food/cut-a.webp" alt="" loading="lazy" />
+        <div>
+          <h2>One table, everyone’s choice</h2>
+          <p>{friends ? `${friends.length ? friends.join(", ") : "Nobody"} joined so far. ` : ""}Send friends a link and they add dishes to your cart. Each dish is checked for the person eating it. Only you can place the order.</p>
+          <button className="pill" onClick={onShare}>{friends ? "Show the link" : "Order with friends"}</button>
+        </div>
+      </section>
 
       <section className="all" ref={all} aria-label="All dishes">
         <header>

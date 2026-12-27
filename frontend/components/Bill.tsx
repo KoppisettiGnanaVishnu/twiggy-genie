@@ -3,12 +3,19 @@
 import { useEffect, useState } from "react";
 import { api, errorText, rupees, words } from "@/lib/api";
 import { photo } from "@/lib/food";
-import type { Cart, Order, PlaceResult, Preview } from "@/lib/types";
+import type { Cart, Group, Order, Pick, PlaceResult, Preview } from "@/lib/types";
 import { Spice, VegMark } from "./bits";
 
+/** "2 for Ravi", under a dish that friends picked. */
+export function WhoPicked({ picks, dishId }: { picks?: Pick[]; dishId: string }) {
+  const mine = picks?.filter((pick) => pick.dish_id === dishId) ?? [];
+  if (!mine.length) return null;
+  return <small className="who-picked">{mine.map((pick) => `${pick.quantity} for ${pick.name}`).join(", ")}</small>;
+}
+
 /** The live cart, drawn as a restaurant bill. It can also check out without the AI. */
-export function Bill({ cart, locked, onCart, onOrder }: {
-  cart: Cart | null; locked: boolean; onCart: (cart: Cart) => void; onOrder: (order: Order) => void;
+export function Bill({ cart, group, locked, onCart, onOrder, onShare }: {
+  cart: Cart | null; group: Group | null; locked: boolean; onShare: () => void; onCart: (cart: Cart) => void; onOrder: (order: Order) => void;
 }) {
   const [preview, setPreview] = useState<Preview | null>(null);
   const [secondId, setSecondId] = useState<string | null>(null);
@@ -58,7 +65,8 @@ export function Bill({ cart, locked, onCart, onOrder }: {
               {cart.items.map((item) => (
                 <li key={item.dish_id}>
                   <img src={photo(item.name, item.dish_id)} alt="" />
-                  <div><VegMark type={item.veg_type} /><span>{item.name}</span><Spice level={item.spice_level} /></div>
+                  <div><VegMark type={item.veg_type} /><span>{item.name}</span><Spice level={item.spice_level} />
+                    <WhoPicked picks={group?.picks} dishId={item.dish_id} /></div>
                   <b>{rupees(item.line_total)}</b>
                   <div className="stepper">
                     <button disabled={off} onClick={() => change(item.dish_id, item.quantity - 1)}
@@ -76,6 +84,13 @@ export function Bill({ cart, locked, onCart, onOrder }: {
               <div className="total"><dt>Total</dt><dd>{rupees(cart.total)}</dd></div>
             </dl>
           </>
+        )}
+        {cart.items.length > 0 && (
+          <button className="friends" onClick={onShare}>
+            <b>{group ? "Friends can add dishes" : "Order with friends"}</b>
+            <span>{group ? (group.guests.length ? `${group.guests.join(", ")} joined` : "Nobody has joined yet") : "Share a link and fill one cart together"}</span>
+            <em>{group ? "Show link" : "Share"}</em>
+          </button>
         )}
         {cart.avoiding.length > 0 && (
           <p className="stamp">Kept out: {cart.avoiding.map(words).join(", ")}</p>

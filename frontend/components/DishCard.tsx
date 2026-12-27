@@ -27,7 +27,7 @@ function flyToCart(image: HTMLImageElement) {
 }
 
 export function DishCard({ dish, cart, onPlace }: {
-  dish: ListedDish; cart: CartTools; onPlace: (restaurant: string) => void;
+  dish: ListedDish; cart: CartTools; onPlace?: (restaurant: string) => void;
 }) {
   const [busy, setBusy] = useState(false);
   const amount = cart.count(dish.id);
@@ -45,7 +45,7 @@ export function DishCard({ dish, cart, onPlace }: {
       </div>
       <div className="about">
         <h3><VegMark type={dish.veg_type} />{dish.name}</h3>
-        <button className="place" onClick={() => onPlace(dish.restaurant_name)}>{dish.restaurant_name}</button>
+        {onPlace && <button className="place" onClick={() => onPlace(dish.restaurant_name)}>{dish.restaurant_name}</button>}
         <p>{dish.spice_level > 0 && <Spice level={dish.spice_level} />}{dish.allergens.length ? `Has ${dish.allergens.map(words).join(", ")}` : "No listed allergens"}</p>
       </div>
       <div className="buy">

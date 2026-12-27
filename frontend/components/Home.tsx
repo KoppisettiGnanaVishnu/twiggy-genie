@@ -2,12 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError, errorText, rupees, stream, words } from "@/lib/api";
-import type { Cart, ChatEvent, Message, Order, Profile, Step } from "@/lib/types";
+import type { Cart, ChatEvent, Group, HostView, Message, Order, Profile, Step } from "@/lib/types";
 import { Bill } from "./Bill";
 import { Dialog, Logo } from "./bits";
 import { Chat } from "./Chat";
 import { Discover } from "./Discover";
 import { photo } from "@/lib/food";
+import { ShareDialog } from "./ShareDialog";
 import { ConnectDialog, OrdersDialog, ProfileDialog } from "./Dialogs";
 import { isActive } from "./OrderCard";
 
@@ -21,26 +22,43 @@ const newKey = () => crypto.randomUUID();
 export function Home({ first, onLeave }: { first?: string; onLeave: () => void }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [cart, setCart] = useState<Cart | null>(null);
+  const [group, setGroup] = useState<Group | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [chatId, setChatId] = useState<string | null>(null);
   const [returning, setReturning] = useState(false); // has ordered before
   const [thinking, setThinking] = useState(false);
   const [view, setView] = useState<"home" | "chat">(first ? "chat" : "home");
   const [billOpen, setBillOpen] = useState(false);
-  const [dialog, setDialog] = useState<"profile" | "orders" | "connect" | null>(null);
+  const [dialog, setDialog] = useState<"profile" | "orders" | "connect" | "share" | null>(null);
   const [problem, setProblem] = useState("");
 
   const failed = useCallback((error: unknown) => {
     if (error instanceof ApiError && error.status === 401) onLeave();
     else setProblem(errorText(error));
   }, [onLeave]);
+  const seat = useCallback((view: HostView) => {
+    // Keep the old objects when nothing changed, so an open bill stays open.
+    const same = <T,>(old: T, now: T) => (JSON.stringify(old) === JSON.stringify(now) ? old : now);
+    setCart((old) => same(old, view.cart));
+    setGroup((old) => same(old, view.group));
+  }, []);
   const refreshCart = useCallback(
-    () => api<Cart>("GET", "/api/cart").then(setCart).catch(failed), [failed]);
+    () => api<HostView>("GET", "/api/group").then(seat).catch(failed), [failed, seat]);
+
+  // While friends can add dishes, look for their picks every few seconds.
+  const code = group?.code;
+  useEffect(() => {
+    if (!code || thinking) return;
+    const timer = setInterval(() => {
+      if (!document.hidden) api<HostView>("GET", "/api/group").then(seat).catch(() => {}); // the next look may work
+    }, 4000);
+    return () => clearInterval(timer);
+  }, [code, thinking, seat]);
 
   useEffect(() => {
     let current = true;
     Promise.all([
-      api<Profile>("GET", "/api/profile"), api<Cart>("GET", "/api/cart"),
+      api<Profile>("GET", "/api/profile"), api<HostView>("GET", "/api/group"),
       api<SavedChat>("GET", "/api/chat"), api<Order[]>("GET", "/api/orders"),
     ]).then(([who, basket, chat, orders]) => {
       if (!current) return;
@@ -50,12 +68,12 @@ export function Home({ first, onLeave }: { first?: string; onLeave: () => void }
       if (active) old.push({ key: newKey(), role: "assistant", text: "", steps: [], order: active });
       setReturning(orders.length > 0);
       setProfile(who);
-      setCart(basket);
+      seat(basket);
       setChatId(chat.conversation_id);
       setMessages(old);
     }).catch((error) => { if (current) failed(error); });
     return () => { current = false; };
-  }, [failed]);
+  }, [failed, seat]);
 
   async function send(text: string) {
     setView("chat");
@@ -132,6 +150,7 @@ export function Home({ first, onLeave }: { first?: string; onLeave: () => void }
       } catch (error) { failed(error); }
     },
   };
+  const bill = <Bill cart={cart} group={group} locked={thinking} onCart={setCart} onOrder={ordered} onShare={() => setDialog("share")} />;
   return (
     <div className={`home view-${view}`}>
       <header className="bar">
@@ -155,10 +174,11 @@ export function Home({ first, onLeave }: { first?: string; onLeave: () => void }
 
       {problem && <p className="toast" role="alert">{problem}<button onClick={() => setProblem("")}>Close</button></p>}
       {view === "home"
-        ? <Discover profile={profile} rules={JSON.stringify([profile, cart?.avoiding])} returning={returning} cart={cartTools} onAsk={send} />
+        ? <Discover profile={profile} rules={JSON.stringify([profile, cart?.avoiding])} returning={returning} cart={cartTools} onAsk={send}
+            friends={group?.guests} onShare={() => (count > 0 ? setDialog("share") : setProblem("Add one dish first, so your friends know the restaurant."))} />
         : <main className="talk">
             <Chat profile={profile} messages={messages} thinking={thinking} returning={returning} onSend={send} />
-            <Bill cart={cart} locked={thinking} onCart={setCart} onOrder={ordered} />
+            {bill}
           </main>}
 
       {count > 0 && !billOpen && (
@@ -170,12 +190,13 @@ export function Home({ first, onLeave }: { first?: string; onLeave: () => void }
       )}
       {billOpen && (
         <Dialog title="Your cart" side onClose={() => setBillOpen(false)}>
-          <Bill cart={cart} locked={thinking} onCart={setCart} onOrder={ordered} />
+          {bill}
         </Dialog>
       )}
       {dialog === "profile" && <ProfileDialog profile={profile} onClose={() => setDialog(null)}
         onSaved={(saved) => { setProfile(saved); refreshCart(); }} />}
       {dialog === "orders" && <OrdersDialog onClose={() => setDialog(null)} />}
+      {dialog === "share" && <ShareDialog group={group} onStarted={seat} onClose={() => setDialog(null)} />}
       {dialog === "connect" && <ConnectDialog onClose={() => setDialog(null)} />}
     </div>
   );
