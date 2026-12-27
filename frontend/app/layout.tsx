@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   title: "Twiggy Genie: khana khaya?",
   description: "Order food by chatting. Genie respects your diet and allergies, and never orders without your yes.",
 };
-export const viewport: Viewport = { themeColor: "#f2643a", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#1d1310", width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

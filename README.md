@@ -44,9 +44,11 @@ For an MCP token, use **Connect AI** on the website, or see [Get a test token](#
 
 ## The design
 
-The colour comes from the food. Every kind of dish has its own bowl and its own colour, and the page takes the colour of whatever you're about to eat. A dish you can't eat loses its colour and says why.
+The food does the talking: real photos, plenty of white, one turmeric yellow for every action. A dish you can't eat loses its colour and says why.
 
-The 31 bowls in `frontend/public/bowls` are 3D renders made for this project in Blender, so there are no stock photos. They show the kind of dish, not a restaurant's own plate. `frontend/lib/bowls.ts` matches all 46 dish types to a bowl and a colour.
+- **Real photos only.** 161 freely licensed photos from Wikimedia Commons, picked by eye so the picture matches the dish. No generated images. Every photographer is named on the site's `/credits` page and in `frontend/lib/photos.json`.
+- **All 3,000 dishes have a photo.** The dataset has no pictures, but its dishes are 46 kinds in different sizes. Each kind has two to five photos, and a dish always shows the same one (`frontend/lib/food.ts`). They show the kind of dish, not a restaurant's own plate.
+- **The whole menu is on the website.** `GET /api/dishes` lists every dish with search, filters and pages. It uses the same safety check as Genie, so each dish either can be ordered or says why not.
 
 ## Set up the database
 

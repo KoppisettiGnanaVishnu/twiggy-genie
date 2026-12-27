@@ -1,13 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api, ApiError, errorText, stream, words } from "@/lib/api";
+import { api, ApiError, errorText, rupees, stream, words } from "@/lib/api";
 import type { Cart, ChatEvent, Message, Order, Profile, Step } from "@/lib/types";
-import { bowlFor, colours } from "@/lib/bowls";
 import { Bill } from "./Bill";
-import { Browse } from "./Browse";
-import { Logo } from "./bits";
+import { Dialog, Logo } from "./bits";
 import { Chat } from "./Chat";
+import { Discover } from "./Discover";
+import { photo } from "@/lib/food";
 import { ConnectDialog, OrdersDialog, ProfileDialog } from "./Dialogs";
 import { isActive } from "./OrderCard";
 
@@ -25,7 +25,8 @@ export function Home({ first, onLeave }: { first?: string; onLeave: () => void }
   const [chatId, setChatId] = useState<string | null>(null);
   const [returning, setReturning] = useState(false); // has ordered before
   const [thinking, setThinking] = useState(false);
-  const [view, setView] = useState<"chat" | "browse" | "bill">("chat");
+  const [view, setView] = useState<"home" | "chat">(first ? "chat" : "home");
+  const [billOpen, setBillOpen] = useState(false);
   const [dialog, setDialog] = useState<"profile" | "orders" | "connect" | null>(null);
   const [problem, setProblem] = useState("");
 
@@ -57,6 +58,8 @@ export function Home({ first, onLeave }: { first?: string; onLeave: () => void }
   }, [failed]);
 
   async function send(text: string) {
+    setView("chat");
+    setBillOpen(false);
     const key = newKey();
     // Each event changes only the reply that is being written.
     const change = (edit: (message: Message) => Message) =>
@@ -98,6 +101,7 @@ export function Home({ first, onLeave }: { first?: string; onLeave: () => void }
       ...all, { key: newKey(), role: "assistant", text: "Your order is placed. I’ll keep you posted here.", steps: [], order },
     ]);
     setView("chat");
+    setBillOpen(false);
     refreshCart();
   }
 
@@ -117,13 +121,25 @@ export function Home({ first, onLeave }: { first?: string; onLeave: () => void }
     );
   }
   const count = cart?.items.reduce((sum, item) => sum + item.quantity, 0) ?? 0;
-  // The newest dish in the cart, or in the last order, gives the page its colour.
-  const newest = cart?.items.at(-1) ?? messages.findLast((m) => m.order)?.order?.items[0];
-  const bowl = newest ? bowlFor(newest.name) : "idli"; // idli suits every diet and has none of the allergens
+  const cartTools = {
+    count: (id: string) => cart?.items.find((item) => item.dish_id === id)?.quantity ?? 0,
+    set: async (id: string, quantity: number) => {
+      setProblem("");
+      try {
+        const isNew = !cart?.items.some((item) => item.dish_id === id);
+        setCart(isNew ? await api<Cart>("POST", "/api/cart/items", { dish_id: id })
+          : await api<Cart>("PATCH", `/api/cart/items/${id}`, { quantity }));
+      } catch (error) { failed(error); }
+    },
+  };
   return (
-    <div className={`home view-${view}`} style={colours(bowl)}>
+    <div className={`home view-${view}`}>
       <header className="bar">
-        <Logo />
+        <button className="logo-button" onClick={() => setView("home")}><Logo /></button>
+        <div className="views" role="group" aria-label="View">
+          <button aria-pressed={view === "home"} onClick={() => setView("home")}>Menu</button>
+          <button aria-pressed={view === "chat"} onClick={() => setView("chat")}>Genie</button>
+        </div>
         <button className="rules" onClick={() => setDialog("profile")} title="Change your food rules">
           <b>{DIET_NAMES[profile.diet]}</b>
           {profile.allergens.map((a) => <span key={a} className="no">no {words(a)}</span>)}
@@ -133,21 +149,30 @@ export function Home({ first, onLeave }: { first?: string; onLeave: () => void }
           <button onClick={() => setDialog("orders")}>Orders</button>
           <button onClick={() => setDialog("connect")}>Connect AI</button>
           <button onClick={leave}>{profile.email ? "Log out" : "Leave"}</button>
+          <button className="pill cart-button" onClick={() => setBillOpen(true)}>Cart{count > 0 && ` (${count})`}</button>
         </nav>
       </header>
 
-      <div className="views" role="group" aria-label="View">
-        <button aria-pressed={view === "chat"} onClick={() => setView("chat")}>Ask Genie</button>
-        <button aria-pressed={view === "browse"} onClick={() => setView("browse")}>Browse menus</button>
-        <button className="only-small" aria-pressed={view === "bill"} onClick={() => setView("bill")}>Bill{count > 0 && ` (${count})`}</button>
-      </div>
+      {problem && <p className="toast" role="alert">{problem}<button onClick={() => setProblem("")}>Close</button></p>}
+      {view === "home"
+        ? <Discover profile={profile} rules={JSON.stringify([profile, cart?.avoiding])} returning={returning} cart={cartTools} onAsk={send} />
+        : <main className="talk">
+            <Chat profile={profile} messages={messages} thinking={thinking} returning={returning} onSend={send} />
+            <Bill cart={cart} locked={thinking} onCart={setCart} onOrder={ordered} />
+          </main>}
 
-      <main>
-        <Chat profile={profile} messages={messages} thinking={thinking} returning={returning} onSend={send} />
-        <Browse profileKey={JSON.stringify([profile, cart?.avoiding])} onCart={setCart} />
-      </main>
-      <Bill bowl={bowl} cart={cart} locked={thinking} onCart={setCart} onOrder={ordered} />
-
+      {count > 0 && !billOpen && (
+        <button className="cart-bar" onClick={() => setBillOpen(true)}>
+          <span className="stack">{cart!.items.slice(-3).map((item) => <img key={item.dish_id} src={photo(item.name, item.dish_id)} alt="" />)}</span>
+          <span><b>{count} {count === 1 ? "item" : "items"}, {rupees(cart!.total)}</b>{cart!.restaurant_name}</span>
+          <strong>View bill</strong>
+        </button>
+      )}
+      {billOpen && (
+        <Dialog title="Your cart" side onClose={() => setBillOpen(false)}>
+          <Bill cart={cart} locked={thinking} onCart={setCart} onOrder={ordered} />
+        </Dialog>
+      )}
       {dialog === "profile" && <ProfileDialog profile={profile} onClose={() => setDialog(null)}
         onSaved={(saved) => { setProfile(saved); refreshCart(); }} />}
       {dialog === "orders" && <OrdersDialog onClose={() => setDialog(null)} />}

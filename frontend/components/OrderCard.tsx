@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { api, ApiError, errorText, rupees, stream, words } from "@/lib/api";
-import { bowlFor, colours, picture } from "@/lib/bowls";
+import { photo } from "@/lib/food";
 import type { Order, Status } from "@/lib/types";
 
 const STAGES: [Status, string][] = [
@@ -58,10 +58,9 @@ export function OrderCard({ order: first, avoiding }: { order: Order; avoiding?:
   }
 
   const reached = STAGES.findIndex(([status]) => status === order.status);
-  const bowl = bowlFor(order.items[0]?.name ?? "");
   return (
-    <article className={`order ${order.status.toLowerCase()}`} style={colours(bowl)}>
-      <img src={picture(bowl)} alt="" />
+    <article className={`order ${order.status.toLowerCase()}`}>
+      <img src={photo(order.items[0]?.name ?? "", order.items[0]?.dish_id)} alt="" />
       <header>
         <strong aria-live="polite">{NEWS[order.status]}</strong>
         <span>{order.id}</span>

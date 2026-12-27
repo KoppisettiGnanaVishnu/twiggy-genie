@@ -2,10 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { api, API, errorText, rupees } from "@/lib/api";
-import { bowlFor, colours, picture } from "@/lib/bowls";
+import { kindOf, kindPhoto } from "@/lib/food";
 import type { Diet } from "@/lib/types";
 import { Dialog, Logo } from "./bits";
-import { Field } from "./Field";
+import { Floating } from "./Floating";
 import { EMPTY_PROFILE, ProfileFields } from "./ProfileFields";
 
 type Guest = { diet: Diet; allergens: string[]; city: string; budget: number };
@@ -15,7 +15,9 @@ const GUESTS: (Guest & { label: string })[] = [
   { diet: "nonveg", allergens: ["shellfish"], city: "Chennai", budget: 600, label: "Non-veg, no shellfish" },
 ];
 
-// Real rows from the dataset, one for each colour of the page.
+const HEROES = ["noon", "evening", "morning", "night"];
+
+// Real rows from the dataset.
 const DISHES = [
   { name: "Paneer Butter Masala", price: 231, minutes: 10, spice: 1, contains: ["dairy"] },
   { name: "Sprouts Chaat", price: 327, minutes: 15, spice: 2, contains: [] },
@@ -39,7 +41,6 @@ const NUMBERS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "E
 
 export function Welcome({ onToken }: { onToken: (token: string, firstMessage?: string) => void }) {
   const [at, setAt] = useState(0);
-  const [playing, setPlaying] = useState(true);
   const [text, setText] = useState("Something spicy under ₹300");
   const [guest, setGuest] = useState(0);
   const [on, setOn] = useState(["Veg", "No peanuts"]);
@@ -48,15 +49,14 @@ export function Welcome({ onToken }: { onToken: (token: string, firstMessage?: s
   const [problem, setProblem] = useState("");
   const hero = useRef<HTMLElement>(null);
 
-  // One slow change of dish every few seconds, only while someone can see it.
+  // One slow change of photo every few seconds, only while someone can see it.
   useEffect(() => {
-    if (!playing || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const timer = setInterval(() => {
-      const seen = !document.hidden && (hero.current?.getBoundingClientRect().bottom ?? 0) > 200;
-      if (seen) setAt((n) => (n + 1) % DISHES.length);
-    }, 5600);
+      if (!document.hidden && (hero.current?.getBoundingClientRect().bottom ?? 0) > 200) setAt((n) => (n + 1) % HEROES.length);
+    }, 7000);
     return () => clearInterval(timer);
-  }, [playing, at]);
+  }, []);
 
   async function enter(path: string, body: unknown, firstMessage?: string) {
     setBusy(true);
@@ -73,12 +73,11 @@ export function Welcome({ onToken }: { onToken: (token: string, firstMessage?: s
 
   const whyNot = (dish: Sample) => FILTERS.filter(([name]) => on.includes(name)).map(([, test]) => test(dish)).find(Boolean);
   const left = DISHES.filter((dish) => !whyNot(dish)).length;
-  const dish = DISHES[at];
 
   return (
     <main className="welcome">
-      <section className="hero" ref={hero} style={colours(bowlFor(dish.name))}>
-        <Field bowl={bowlFor(dish.name)} />
+      <section className="hero" ref={hero}>
+        {HEROES.map((name, n) => <img key={name} src={`/food/hero-${name}.webp`} alt="" className={n === at ? "on" : ""} loading={n ? "lazy" : "eager"} />)}
         <header className="bar">
           <Logo />
           <nav>
@@ -91,7 +90,7 @@ export function Welcome({ onToken }: { onToken: (token: string, firstMessage?: s
           <p>Say what you feel like. Genie checks every dish for what you can’t eat, then orders only when you say yes.</p>
           <form className="askbox" onSubmit={(e) => { e.preventDefault(); asGuest(GUESTS[guest], text.trim()); }}>
             <input value={text} onChange={(e) => setText(e.target.value)} maxLength={300} aria-label="What do you feel like eating?" />
-            <button className="pill dark" disabled={busy}>{busy ? "Setting the table…" : "Ask Genie"}</button>
+            <button className="pill" disabled={busy}>{busy ? "Setting the table…" : "Ask Genie"}</button>
           </form>
           <fieldset className="who">
             <legend>I’m eating</legend>
@@ -99,22 +98,16 @@ export function Welcome({ onToken }: { onToken: (token: string, firstMessage?: s
               <label key={label} className="guest"><input type="radio" name="guest" checked={guest === n} onChange={() => setGuest(n)} />{label}<small>{city}</small></label>
             ))}
           </fieldset>
+          <button className="plain see-menu" disabled={busy} onClick={() => asGuest(GUESTS[guest])}>Just show me the menu</button>
           {problem && !form && <p className="problem" role="alert">{problem}</p>}
         </div>
-        <footer>
-          <p><b>{dish.name}</b>{rupees(dish.price)}, cooks in {dish.minutes} min</p>
-          <div className="dots">
-            {DISHES.map(({ name }, n) => (
-              <button key={name} aria-label={name} aria-pressed={at === n} onClick={() => setAt(n)}><i style={colours(bowlFor(name))} /></button>
-            ))}
-            <button className="hold" onClick={() => setPlaying(!playing)}>{playing ? "Pause" : "Play"}</button>
-          </div>
-        </footer>
       </section>
+
+      <Floating />
 
       <section aria-label="How Genie chooses">
         <div className="head">
-          <h2 aria-live="polite">{NUMBERS[left]} {left === 1 ? "bowl is" : "bowls are"} right for you</h2>
+          <h2 aria-live="polite">{NUMBERS[left]} {left === 1 ? "dish is" : "dishes are"} right for you</h2>
           <div className="chips">
             {FILTERS.map(([name]) => (
               <button key={name} aria-pressed={on.includes(name)}
@@ -126,12 +119,12 @@ export function Welcome({ onToken }: { onToken: (token: string, firstMessage?: s
           {DISHES.map((d) => {
             const why = whyNot(d);
             return (
-              <button key={d.name} className={why ? "tile off" : "tile"} style={colours(bowlFor(d.name))} disabled={!!why || busy}
+              <button key={d.name} className={why ? "tile off" : "tile"} disabled={!!why || busy}
                 onClick={() => asGuest({
                   diet: on.includes("Veg") ? "veg" : "nonveg", city: "Bengaluru", budget: 500,
                   allergens: [...(on.includes("No peanuts") ? ["peanut"] : []), ...(on.includes("No dairy") ? ["dairy"] : [])],
                 }, `I'd like ${d.name}`)}>
-                <img src={picture(bowlFor(d.name))} alt="" loading="lazy" />
+                <img src={kindPhoto(kindOf(d.name))} alt="" loading="lazy" />
                 <span className="label"><b>{d.name}</b><em>{why || rupees(d.price)}</em></span>
               </button>
             );
@@ -139,12 +132,12 @@ export function Welcome({ onToken }: { onToken: (token: string, firstMessage?: s
         </div>
       </section>
 
-      <section className="maa" style={colours("jamun")}>
+      <section className="maa">
         <div>
           <h2>Maa never asked if we were okay. She asked, “Khana khaya?”</h2>
           <p>And she never once forgot what we couldn’t eat. Genie learned that from her.</p>
         </div>
-        <img src={picture("jamun", "large")} alt="A pink bowl of gulab jamun" loading="lazy" />
+        <img src="/food/hero-maa.webp" alt="" loading="lazy" />
       </section>
 
       <section className="anywhere">
@@ -156,8 +149,8 @@ export function Welcome({ onToken }: { onToken: (token: string, firstMessage?: s
         </div>
       </section>
       <footer className="fine">
-        <p>A demo project: no real food or money is involved. The bowls are 3D renders of each kind of dish, not a restaurant’s own plate.</p>
-        <a href="https://github.com/KoppisettiGnanaVishnu/twiggy-genie">Source code</a>
+        <p>A demo project: no real food or money is involved. Photos show the kind of dish, not a restaurant’s own plate.</p>
+        <p><a href="/credits">Photo credits</a> <a href="https://github.com/KoppisettiGnanaVishnu/twiggy-genie">Source code</a></p>
       </footer>
 
       {form && <Entry mode={form} busy={busy} problem={problem} onEnter={enter} onSwitch={() => { setProblem(""); setForm(form === "login" ? "signup" : "login"); }} onClose={() => setForm(null)} />}

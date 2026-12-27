@@ -66,27 +66,14 @@ export type Dish = {
   allergens: string[];
   rating: number;
   eta_minutes: number;
-  can_order?: boolean;
-  why_not?: string[];
 };
 
-export type Restaurant = {
-  id: string;
-  name: string;
-  cuisine: string;
-  rating: number;
-  is_open: boolean;
-  distance_km: number;
+/** A dish from the full list, which also has what the user can't order. */
+export type ListedDish = Dish & {
+  can_order: boolean; why_not: string[];
+  restaurant_id: string; restaurant_name: string; cuisine: string; city: string;
 };
-
-export type SearchResult = {
-  restaurants: (Restaurant & { dishes: Dish[]; more_dishes: number })[];
-  dishes_checked: number;
-  dishes_removed: Record<string, number>;
-  note: string | null;
-};
-
-export type Menu = { restaurant: Restaurant; dishes: Dish[]; note: string | null };
+export type DishList = { dishes: ListedDish[]; total: number; can_order: number; pages: number };
 
 export type Step = { tool: string; ok: boolean; text: string };
 
