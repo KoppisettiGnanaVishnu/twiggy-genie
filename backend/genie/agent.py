@@ -353,7 +353,7 @@ async def reply_to(
         headers={"Authorization": f"Bearer {token}"}, timeout=30,
     )
     async with (
-        httpx2.AsyncClient(timeout=httpx2.Timeout(20, connect=10)) as internet,
+        httpx2.AsyncClient() as internet,
         inside,
         Client(streamable_http_client("http://twiggy/mcp", http_client=inside)) as mcp,
     ):

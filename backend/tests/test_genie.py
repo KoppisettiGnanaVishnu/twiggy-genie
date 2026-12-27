@@ -6,6 +6,7 @@ Scripts can make it misbehave, to prove that our code stays in charge.
 
 import json
 
+import anyio
 import httpx2
 import pytest
 from starlette.applications import Starlette
@@ -50,6 +51,9 @@ class PretendModel:
         assert "_model" not in json.dumps(body)
 
         item = self.script.pop(0) if self.script else "(the script has ended)"
+        if isinstance(item, float):  # think for this many seconds, then take the next item
+            await anyio.sleep(item)
+            item = self.script.pop(0) if self.script else "too late"
         if isinstance(item, int):
             return JSONResponse({"error": "pretend problem"}, item)
         return StreamingResponse(self.stream(provider, item), media_type="text/event-stream")
@@ -420,3 +424,18 @@ def test_waits_when_a_model_will_be_free_again_soon(chat, monkeypatch):
     monkeypatch.setattr(llm, "REST_AFTER_LIMIT", 1)
     events = chat().say("hello", 429, 429, "Hi, sorry for the wait.")
     assert text(events).strip() == "Hi, sorry for the wait."
+
+
+def test_a_slow_model_is_skipped_and_then_left_alone(chat, model, monkeypatch):
+    monkeypatch.setattr(llm, "QUICK", 0.5)
+    c = chat()
+    assert text(c.say("hello", 3.0, "Hi from the quick one.")).strip() == "Hi from the quick one."
+    c.say("something nice", "What are you in the mood for?")
+    assert [provider for provider, _ in model.requests] == ["gemini", "groq", "groq"]
+
+
+def test_if_every_model_is_slow_one_gets_more_time(chat, model, monkeypatch):
+    monkeypatch.setattr(llm, "QUICK", 0.5)
+    # Two are too slow, then the first is asked again and may take longer than QUICK.
+    events = chat().say("hello", 5.0, 5.0, 1.0, "Sorry, that took a while.")
+    assert text(events).strip() == "Sorry, that took a while."

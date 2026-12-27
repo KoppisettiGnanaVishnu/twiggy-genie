@@ -29,6 +29,9 @@ DEFAULT_MODELS = (
 )
 REST_AFTER_LIMIT = 30  # seconds to leave a model alone after "too many requests"
 LONGEST_WAIT = 15      # if every model is resting, wait this long at most for one to come back
+QUICK = 5              # a model that sends nothing for this many seconds is skipped
+PATIENT = 20           # but if every model is slow, one of them gets this long
+REST_AFTER_SLOW = 60   # seconds to leave a slow model alone, so the next message skips it too
 # Google's documented placeholder for a tool call that another model made.
 NO_SIGNATURE = "skip_thought_signature_validator"
 
@@ -36,7 +39,11 @@ _resting: dict[str, float] = {}
 
 
 class ModelsUnavailable(Exception):
-    """Every model failed."""
+    """Every model failed. `slow` names the ones that were only too slow."""
+
+    def __init__(self, problems: str, slow: list[str] | None = None):
+        super().__init__(problems)
+        self.slow = slow or []
 
 
 @dataclass
@@ -102,7 +109,7 @@ def _add_tool_call_piece(calls: list[dict], positions: dict[int, int], piece: di
 
 
 async def _ask_one(
-    http: httpx2.AsyncClient, model: str, messages: list[dict], tools: list[dict]
+    http: httpx2.AsyncClient, model: str, messages: list[dict], tools: list[dict], patience: float
 ) -> AsyncIterator[str | Reply]:
     provider, name = model.split(":", 1)
     url, key_name = PROVIDERS[provider]
@@ -117,7 +124,8 @@ async def _ask_one(
     headers = {"Authorization": f"Bearer {os.environ[key_name].strip()}"}
     reply = Reply(model)
     positions: dict[int, int] = {}
-    async with http.stream("POST", url, json=body, headers=headers) as response:
+    timeout = httpx2.Timeout(patience, connect=min(patience, 4))
+    async with http.stream("POST", url, json=body, headers=headers, timeout=timeout) as response:
         if response.status_code != 200:
             detail = (await response.aread()).decode(errors="replace")[:1000]
             raise httpx2.HTTPStatusError(
@@ -188,40 +196,53 @@ async def ask(
 ) -> AsyncIterator[str | Reply]:
     """Yields pieces of text as they arrive, then one complete Reply at the end.
 
+    A slow model is skipped quickly. If every model is slow, the first of them gets more time.
     If every model is over its limit but one is free again soon, waits for it once.
     """
-    for last_try in (False, True):
-        started = False
-        try:
-            async for item in _ask_each(http, messages, tools):
-                started = True
-                yield item
-            return
-        except ModelsUnavailable:
+    started = False
+    try:
+        async for item in _ask_each(http, messages, tools, _awake(), QUICK):
+            started = True
+            yield item
+        return
+    except ModelsUnavailable as error:
+        if started:
+            raise
+        second_try = error.slow[:1]
+        if not second_try:
             back_in = min((_resting.get(m, 0) for m in available_models()), default=0)
             back_in -= time.monotonic()
-            if last_try or started or not 0 < back_in <= LONGEST_WAIT:
+            if not 0 < back_in <= LONGEST_WAIT:
                 raise
             await anyio.sleep(back_in)
+    async for item in _ask_each(http, messages, tools, second_try or _awake(), PATIENT):
+        yield item
+
+
+def _awake() -> list[str]:
+    models = available_models()
+    return [m for m in models if _resting.get(m, 0) <= time.monotonic()] or models
 
 
 async def _ask_each(
-    http: httpx2.AsyncClient, messages: list[dict], tools: list[dict]
+    http: httpx2.AsyncClient, messages: list[dict], tools: list[dict],
+    models: list[str], patience: float,
 ) -> AsyncIterator[str | Reply]:
-    problems = []
-    models = available_models()
-    awake = [m for m in models if _resting.get(m, 0) <= time.monotonic()]
-    for model in awake or models:
+    problems, slow = [], []
+    for model in models:
         started = False
         try:
-            async for item in _without_thinking(_ask_one(http, model, messages, tools)):
+            async for item in _without_thinking(_ask_one(http, model, messages, tools, patience)):
                 started = True
                 yield item
             return
         except (httpx2.HTTPError, json.JSONDecodeError) as error:
-            problems.append(f"{model}: {error}")
-            if (rest := _seconds_to_rest(error)) is not None:
+            problems.append(f"{model}: {error!r}")
+            if isinstance(error, httpx2.TimeoutException):
+                slow.append(model)
+                _resting[model] = time.monotonic() + REST_AFTER_SLOW
+            elif (rest := _seconds_to_rest(error)) is not None:
                 _resting[model] = time.monotonic() + rest
             if started:
                 break  # the user has already seen part of this answer
-    raise ModelsUnavailable(" | ".join(problems) or "No API key is set.")
+    raise ModelsUnavailable(" | ".join(problems) or "No API key is set.", slow)
