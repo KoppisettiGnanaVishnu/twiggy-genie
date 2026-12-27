@@ -6,11 +6,13 @@ If a model is busy or has used up its free limit, the next one in the list is tr
 
 import json
 import os
+import re
 import time
 from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
 from typing import Any
 
+import anyio
 import httpx2
 
 PROVIDERS = {
@@ -20,12 +22,13 @@ PROVIDERS = {
     ),
     "groq": ("https://api.groq.com/openai/v1/chat/completions", "GROQ_API_KEY"),
 }
-# Tried in this order. The first has by far the largest free daily limit.
+# Tried in this order. Each model has its own free limit, so a longer list means fewer outages.
 DEFAULT_MODELS = (
-    "gemini:gemini-3.5-flash-lite,groq:openai/gpt-oss-120b,"
-    "gemini:gemini-3.8-flash,groq:openai/gpt-oss-20b"
+    "gemini:gemini-3.5-flash-lite,gemini:gemini-3.1-flash-lite,groq:openai/gpt-oss-120b,"
+    "gemini:gemini-3.8-flash,gemini:gemini-3.6-flash,groq:openai/gpt-oss-20b"
 )
-REST_AFTER_LIMIT = 30  # seconds before trying a model again after it says "too many requests"
+REST_AFTER_LIMIT = 30  # seconds to leave a model alone after "too many requests"
+LONGEST_WAIT = 15      # if every model is resting, wait this long at most for one to come back
 # Google's documented placeholder for a tool call that another model made.
 NO_SIGNATURE = "skip_thought_signature_validator"
 
@@ -116,7 +119,7 @@ async def _ask_one(
     positions: dict[int, int] = {}
     async with http.stream("POST", url, json=body, headers=headers) as response:
         if response.status_code != 200:
-            detail = (await response.aread()).decode(errors="replace")[:300]
+            detail = (await response.aread()).decode(errors="replace")[:1000]
             raise httpx2.HTTPStatusError(
                 f"{response.status_code}: {detail}", request=response.request, response=response
             )
@@ -141,25 +144,84 @@ async def _ask_one(
     yield reply
 
 
+# Small models sometimes write their private reasoning into the answer. It always starts by
+# talking ABOUT the user, so the first words are checked before anything is shown.
+_THINKING_ALOUD = re.compile(
+    r"\W*(the user\b|user (wants|asked|said|is)\b|according to (the|my) (instructions|prompt)|"
+    r"(as per|based on) (the|my) instructions|let me think|<?think)", re.IGNORECASE,
+)
+FIRST_WORDS = 40  # characters held back for that check
+
+
+async def _without_thinking(pieces: AsyncIterator[str | Reply]) -> AsyncIterator[str | Reply]:
+    held: str | None = ""  # None once the start has been checked
+    async for item in pieces:
+        if held is None:
+            yield item
+            continue
+        if isinstance(item, str):
+            held += item
+            if len(held) < FIRST_WORDS:
+                continue
+        if _THINKING_ALOUD.match(held):
+            raise httpx2.RemoteProtocolError("The model wrote its reasoning into the answer.")
+        if held:
+            yield held
+        held = None
+        if not isinstance(item, str):
+            yield item
+
+
+def _seconds_to_rest(error: Exception) -> float | None:
+    """How long a provider asks us to wait. None if this wasn't a "too many requests" error."""
+    response = getattr(error, "response", None)
+    if response is None or response.status_code != 429:
+        return None
+    if (header := response.headers.get("retry-after", "")).replace(".", "", 1).isdigit():
+        return float(header) + 0.5
+    written = re.search(r"retry in ([\d.]+)s", str(error))  # Gemini puts it in the message
+    return float(written.group(1)) + 0.5 if written else REST_AFTER_LIMIT
+
+
 async def ask(
     http: httpx2.AsyncClient, messages: list[dict], tools: list[dict]
 ) -> AsyncIterator[str | Reply]:
-    """Yields pieces of text as they arrive, then one complete Reply at the end."""
+    """Yields pieces of text as they arrive, then one complete Reply at the end.
+
+    If every model is over its limit but one is free again soon, waits for it once.
+    """
+    for last_try in (False, True):
+        started = False
+        try:
+            async for item in _ask_each(http, messages, tools):
+                started = True
+                yield item
+            return
+        except ModelsUnavailable:
+            back_in = min((_resting.get(m, 0) for m in available_models()), default=0)
+            back_in -= time.monotonic()
+            if last_try or started or not 0 < back_in <= LONGEST_WAIT:
+                raise
+            await anyio.sleep(back_in)
+
+
+async def _ask_each(
+    http: httpx2.AsyncClient, messages: list[dict], tools: list[dict]
+) -> AsyncIterator[str | Reply]:
     problems = []
     models = available_models()
     awake = [m for m in models if _resting.get(m, 0) <= time.monotonic()]
     for model in awake or models:
         started = False
         try:
-            async for item in _ask_one(http, model, messages, tools):
+            async for item in _without_thinking(_ask_one(http, model, messages, tools)):
                 started = True
                 yield item
             return
         except (httpx2.HTTPError, json.JSONDecodeError) as error:
             problems.append(f"{model}: {error}")
-            response = getattr(error, "response", None)
-            if response is not None and response.status_code == 429:
-                _resting[model] = time.monotonic() + REST_AFTER_LIMIT
+            if (rest := _seconds_to_rest(error)) is not None:
+                _resting[model] = time.monotonic() + rest
             if started:
                 break  # the user has already seen part of this answer
     raise ModelsUnavailable(" | ".join(problems) or "No API key is set.")
