@@ -40,7 +40,7 @@ For an MCP token, use **Connect AI** on the website, or see [Get a test token](#
 | Bonus | Voice in and out | Done, in browsers with speech recognition such as Chrome |
 | Bonus | Hinglish | Done |
 | Bonus | Suggestions by time of day | Done. Weather is not included |
-| Bonus | Group orders | Not built |
+| Bonus | Group orders: friends add dishes from a shared link | Done, see [Group orders](#group-orders) |
 
 ## The design
 
@@ -49,6 +49,14 @@ The food does the talking: real photos, plenty of white, one turmeric yellow for
 - **Real photos only.** 161 freely licensed photos from Wikimedia Commons, picked by eye so the picture matches the dish. No generated images. Every photographer is named on the site's `/credits` page and in `frontend/lib/photos.json`.
 - **All 3,000 dishes have a photo.** The dataset has no pictures, but its dishes are 46 kinds in different sizes. Each kind has two to five photos, and a dish always shows the same one (`frontend/lib/food.ts`). They show the kind of dish, not a restaurant's own plate.
 - **The whole menu is on the website.** `GET /api/dishes` lists every dish with search, filters and pages. It uses the same safety check as Genie, so each dish either can be ordered or says why not.
+
+## Group orders
+
+1. Add a dish, open the cart and press **Order with friends**. You get a link that lasts 6 hours, or until you order.
+2. Friends open it without an account, say what they can't eat, and add dishes. Their picks show up in your cart with their names within a few seconds.
+3. Only you can place the order. If a friend changes the cart after you opened the bill, the old bill stops working and you see the new one first.
+
+Each dish must be safe for the friend who picks it and for the host, because it is the host's order. Friends never see the host's address or email. The rules are in `backend/core/groups.py`.
 
 ## Set up the database
 
@@ -168,7 +176,7 @@ Code, not the AI, decides these things:
 
 - **Placing an order.** `place_order` is blocked unless the user clearly said yes to a preview from an earlier message. The AI never sees a confirmation id.
 - **Allergens mentioned in chat.** "No peanuts" is also found by word rules in `genie/understand.py`, and then blocked for the whole order.
-- **A plain "yes" when every AI model is down.** The order is still placed, because the user already agreed to it.
+- **A plain "yes".** Code places the order at once, without asking an AI. The user already agreed to one exact bill, so nothing is left to decide. If the bill changed or got too old, Genie shows the new one and asks again.
 - **Swaps.** "Swap the paneer" can't be previewed until the old dish is out and a different one is in.
 - **When to stop.** One message can use at most 8 AI calls.
 
@@ -249,6 +257,7 @@ This project was built with Claude (Anthropic) as a coding assistant.
 | 22–23 Dec | Commerce API, MCP server, Genie agent, tests | Written with help from Claude |
 | 27 Dec | Audit against the brief | Claude tested the live agent and found four bugs: rate limits blocking a "yes", a fake swap, leaked reasoning and replies in the wrong language |
 | 27 Dec | Fixes for those bugs, live tracking, eval script | Written by Claude, with new tests |
+| 27 Dec | Real food photos, group orders, code-only "yes", wish search | Written by Claude, with new tests |
 | 27 Dec | Website, this README and ARCHITECTURE.md | Written by Claude, and checked in Chrome on desktop and phone sizes |
 
 While running, Genie uses Gemini and Groq models. The order and default list are in `backend/genie/llm.py`.

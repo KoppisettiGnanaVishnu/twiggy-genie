@@ -77,6 +77,10 @@ erDiagram
     orders ||--|{ order_items : "keeps a copy of"
     users ||--o{ conversations : has
     conversations ||--o{ messages : contains
+    carts ||--o| group_links : "is shared by"
+    group_links ||--o{ group_guests : invites
+    group_guests ||--o{ group_picks : chooses
+    cart_items ||--o{ group_picks : "came from"
 ```
 
 - **`profiles`**: diet, allergens, city, address, budget. The database itself rejects unknown allergen names, so a typo can't hide an allergen.
@@ -84,6 +88,7 @@ erDiagram
 - **`confirmations.fingerprint`**: a hash of everything the user was shown: dishes, prices, address, diet and allergens.
 - **`orders.confirmation_id`** is unique, so one confirmation can never create two orders.
 - **`order_items`** copies names and prices, so old orders never change.
+- **`group_links`** belongs to the cart. Placing the order or emptying the cart deletes the cart, and the database then removes the link, its guests and their picks. No clean-up code can be forgotten.
 - **`tokens`** stores only hashes. A leaked database doesn't leak logins.
 
 ## Guardrails, and where they live
@@ -93,6 +98,10 @@ erDiagram
 | Unsafe dish | One function checks diet and allergens for search, menus, cart and orders | `core/safety.py` |
 | Ordering without consent | A confirmation id that expires in 10 minutes, works once and matches one exact cart | `core/orders.py` |
 | The model confirming for the user | `place_order` is blocked unless the user clearly said yes to a preview from an earlier message | `genie/agent.py` |
+| The model not ordering after a "yes" | A plain yes to a bill never reaches a model. Code places the order | `genie/agent.py` |
+| A friend adding something unsafe in a group order | The dish is checked for the friend and for the host | `core/groups.py` |
+| A friend changing the cart behind an open bill | The cart no longer matches the confirmation, so `place_order` refuses | `core/orders.py` |
+| An assistant putting a whole wish in `query` ("jain dinner, dairy-free") | Diets and allergens in it become filters. They can only make a search stricter | `core/catalogue.py` |
 | A total above ₹2,000 | The first confirmation returns a second id, so the user is asked again | `core/orders.py` |
 | Prompt injection in descriptions | The text is never loaded from the database, so no model can read it | `core/catalogue.py` |
 | The model missing "no peanuts" | Word rules find allergens too. They can only make an order stricter | `genie/understand.py` |
@@ -103,7 +112,7 @@ erDiagram
 ## When things fail
 
 - **A model is busy or over its limit:** the next one of six takes over, even in the middle of an order. If all are resting but one is due back within 15 seconds, Genie waits for it.
-- **Every model is down after a preview:** a plain "yes" still places the order, because that step needs no AI. The menus and checkout also work without AI.
+- **Every model is down after a preview:** a plain "yes" still places the order, because that step never uses AI. The menus and checkout also work without AI.
 - **The server restarts:** nothing is lost. Order status is worked out from the order's age, and chats are in the database.
 - **The tracking stream ends** (Vercel limits how long a request may run): the website reconnects by itself.
 
@@ -124,5 +133,5 @@ erDiagram
 
 1. OAuth for MCP, so assistants can connect with one click.
 2. A shared daily limit for guests, because each guest currently gets their own.
-3. Group orders from a shared link.
+3. Let each friend in a group order pay their own share.
 4. Move search into SQL with full-text matching.
