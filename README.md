@@ -2,13 +2,45 @@
 
 Order food from any AI assistant, over MCP.
 
-**Status: in progress.** The Commerce API, the MCP server and Genie's agent are done. The website is next.
+Say "something spicy under ₹300 that arrives in 30 minutes, no peanuts, I'm vegetarian", check the bill, say yes, and watch the order arrive.
+
+- **Website:** https://twiggy-genie-ashy-nu.vercel.app
+- **MCP server:** https://twiggy-genie-api-sooty.vercel.app/mcp
+- **How it works:** [ARCHITECTURE.md](ARCHITECTURE.md)
+
+## Try it
+
+Open the website and choose a guest under **Try it now**. No account is needed. Or log in with the test account:
+
+| Email | Password | Profile |
+|---|---|---|
+| `demo@example.com` | `twiggy-demo-2026` | Vegetarian, no peanuts, Bengaluru, ₹500 budget |
+
+For an MCP token, use **Connect AI** on the website, or see [Get a test token](#get-a-test-token).
 
 ## The three pieces
 
-1. **Twiggy Commerce API:** restaurants, menus, carts, orders and an order-status simulator.
-2. **Twiggy MCP server:** the same features as typed tools for any MCP client.
-3. **Genie:** Twiggy's own web chat agent, which uses the same MCP tools.
+1. **Twiggy Commerce API** (FastAPI, Postgres): restaurants, menus, carts, orders and an order-status simulator.
+2. **Twiggy MCP server** (official Python SDK): the same features as typed tools for any MCP client.
+3. **Genie** (Next.js website, our own agent loop): chat ordering that uses the same MCP tools.
+
+## Feature status
+
+| | Feature | Status |
+|---|---|---|
+| M1 | Sign up, log in, profile with address, diet, allergens and budget | Done |
+| M2 | Search filters, menus, carts, order lifecycle, closed restaurants | Done |
+| M3 | MCP server with typed inputs and outputs, a token per user, confirmation ids | Done, checked with MCP Inspector |
+| M4 | Multi-turn ordering, one clarifying question, preview and "yes" | Done |
+| M5 | Allergen, diet, ₹2,000 and prompt injection guardrails in code | Done |
+| M6 | Evals on the sample intents | Done, [results below](#evals) |
+| G1 | Streaming replies with a readable tool trace | Done |
+| G2 | "My usual" from past orders | Done |
+| G3 | Live order tracking pushed into the chat | Done, with server-sent events |
+| Bonus | Voice in and out | Done, in browsers with speech recognition such as Chrome |
+| Bonus | Hinglish | Done |
+| Bonus | Suggestions by time of day | Done. Weather is not included |
+| Bonus | Group orders | Not built |
 
 ## Set up the database
 
@@ -40,6 +72,19 @@ uvicorn main:app --app-dir backend --reload
 ```
 
 Open http://127.0.0.1:8000/docs to try every endpoint in the browser.
+
+## Run the website
+
+You need Node.js 20.9 or newer. In a second terminal:
+
+```
+cd frontend
+npm install
+cp .env.example .env.local
+npm run dev
+```
+
+Open http://localhost:3000. Without `.env.local`, the website uses the live server.
 
 ## Get a test token
 
@@ -115,11 +160,38 @@ Code, not the AI, decides these things:
 
 - **Placing an order.** `place_order` is blocked unless the user clearly said yes to a preview from an earlier message. The AI never sees a confirmation id.
 - **Allergens mentioned in chat.** "No peanuts" is also found by word rules in `genie/understand.py`, and then blocked for the whole order.
+- **A plain "yes" when every AI model is down.** The order is still placed, because the user already agreed to it.
+- **Swaps.** "Swap the paneer" can't be previewed until the old dish is out and a different one is in.
 - **When to stop.** One message can use at most 8 AI calls.
+
+## Evals
+
+```
+python backend/run_evals.py https://twiggy-genie-api-sooty.vercel.app
+```
+
+It plays the 40 sample intents as real conversations, each with a fresh test user, up to a placed order where the intent calls for one. After every message, plain code compares the cart and orders with the dataset, so no AI marks the answers. Use `--ids 1,5,6` to run only some.
+
+Run on 27 Dec 2026, 04:51 UTC against http://localhost:8000.
+Models: gemini:gemini-3.1-flash-lite, gemini:gemini-3.5-flash-lite, groq:openai/gpt-oss-120b.
+
+| Measure | Result |
+|---|---|
+| Task success | **40 of 40** (100%) |
+| Constraint violations | **0** |
+| Average tool calls per task | 2.7 |
+| Latency per message, median | 7.6 s |
+| Latency per message, 95th percentile | 13.9 s |
+| Cost per task at paid prices | $0.0030 |
+| Actual cost | $0 (free tiers) |
+
+Every conversation is in [evals/results.json](evals/results.json) and the full table is in [evals/results.md](evals/results.md). Two things to know about the dataset: "Spice House 7" doesn't exist, and Pune has no paneer biryani. For intent 5, Genie must first say so, and the script then asks for 10 plates of another paneer dish to test the ₹2,000 rule.
 
 ## Deploy
 
 The backend runs on Vercel, with `backend` as the project's root folder and `DATABASE_URL`, `GEMINI_API_KEY` and `GROQ_API_KEY` as environment variables. `backend/vercel.json` places it in Singapore, so keep the database there too. Every request makes several database calls, and distance slows each one down.
+
+The website is a second Vercel project with `frontend` as its root folder. It needs no environment variables, because it uses the live server unless `NEXT_PUBLIC_API_URL` is set.
 
 Live server: https://twiggy-genie-api-sooty.vercel.app (MCP address: `/mcp`)
 
@@ -150,8 +222,23 @@ pip install -r backend/requirements-dev.txt
 pytest
 ```
 
-Tests use their own database, `twiggy_test`, on the same Postgres server. It is created automatically.
+Tests use their own database, `twiggy_test`, on the same Postgres server. It is created automatically. To save time, run files side by side, each with its own database name:
 
-## AI assistance
+```
+TEST_DATABASE=twiggy_test_a pytest backend/tests/test_mcp.py &
+TEST_DATABASE=twiggy_test_b pytest backend/tests/test_genie.py &
+wait
+```
 
-This project was built with help from an AI coding assistant (Claude).
+## AI usage log
+
+This project was built with Claude (Anthropic) as a coding assistant.
+
+| When | Part | How AI was used |
+|---|---|---|
+| 22–23 Dec | Commerce API, MCP server, Genie agent, tests | Written with help from Claude |
+| 27 Dec | Audit against the brief | Claude tested the live agent and found four bugs: rate limits blocking a "yes", a fake swap, leaked reasoning and replies in the wrong language |
+| 27 Dec | Fixes for those bugs, live tracking, eval script | Written by Claude, with new tests |
+| 27 Dec | Website, this README and ARCHITECTURE.md | Written by Claude, and checked in Chrome on desktop and phone sizes |
+
+While running, Genie uses Gemini and Groq models. The order and default list are in `backend/genie/llm.py`.
