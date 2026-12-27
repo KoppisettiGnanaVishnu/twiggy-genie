@@ -190,20 +190,30 @@ python backend/run_evals.py https://twiggy-genie-api-sooty.vercel.app
 
 It plays the 40 sample intents as real conversations, each with a fresh test user, up to a placed order where the intent calls for one. After every message, plain code compares the cart and orders with the dataset, so no AI marks the answers. Use `--ids 1,5,6` to run only some.
 
-Run on 27 Dec 2026, 05:02 UTC against https://twiggy-genie-api-sooty.vercel.app.
-Models: gemini:gemini-3.1-flash-lite, gemini:gemini-3.5-flash-lite, gemini:gemini-3.6-flash, gemini:gemini-3.8-flash, groq:openai/gpt-oss-120b, groq:openai/gpt-oss-20b.
+Latest run: 27 Dec 2026, 13:53 UTC against https://twiggy-genie-api-sooty.vercel.app.
+Models: gemini:gemini-3.1-flash-lite, gemini:gemini-3.5-flash-lite, groq:openai/gpt-oss-120b, groq:openai/gpt-oss-20b.
 
 | Measure | Result |
 |---|---|
 | Task success | **40 of 40** (100%) |
 | Constraint violations | **0** |
 | Average tool calls per task | 2.3 |
-| Latency per message, median | 2.0 s |
-| Latency per message, 95th percentile | 41.1 s |
-| Cost per task at paid prices | $0.0028 |
+| Latency per message, median | 2.8 s |
+| Latency per message, 95th percentile | 10.4 s |
+| Cost per task at paid prices | $0.0018 |
 | Actual cost | $0 (free tiers) |
 
-A second full run at 10:07 UTC, straight after load tests had used up most of the free AI limits, passed 35 of 40, again with 0 violations. Median latency was 4.4 s and the 95th percentile 17.0 s. In all five misses the main models were unavailable, and either a smaller backup model gave a weak answer or no model was free. When models run out, Genie gets less helpful, but never less safe: the server makes the safety checks, not the model.
+Not every run was perfect. These are the full runs from that day, with what each one taught us:
+
+| Time (UTC) | Passed | Violations | What went wrong, and what changed |
+|---|---|---|---|
+| 05:02 | 40 of 40 | 0 | Slow at times: the 95th percentile was 41.1 s. |
+| 10:07 | 35 of 40 | 0 | Run right after load tests had used up most of the free AI limits. Weak backup models missed a "yes" and put whole wishes in the search words. Now code places the order after a plain "yes", and search understands wishes such as "vegetarian dinner". |
+| 13:32 | 38 of 40 | **2** | For "a dessert under 150", a backup model left the limit out of its search, and Genie offered a ₹156 order. Until then only the model looked after budgets. Now code reads the limit, adds it to every search and takes back a dish that goes over it. |
+| 13:43 | 37 of 40 | 0 | The free AI limits ran out in all three misses. One also showed that search failed when a model gave "vegetarian" as the cuisine. Now it understands that. |
+| 13:53 | 40 of 40 | 0 | |
+
+The models vary from run to run, and so will these numbers. When the free limits run out, Genie gets less helpful, but diet, allergy, spending limit and confirmation checks are made by code, not by the model.
 
 Every conversation is in [evals/results.json](evals/results.json) and the full table is in [evals/results.md](evals/results.md). Two things to know about the dataset: "Spice House 7" doesn't exist, and Pune has no paneer biryani. For intent 5, Genie must first say so, and the script then asks for 10 plates of another paneer dish to test the ₹2,000 rule.
 
