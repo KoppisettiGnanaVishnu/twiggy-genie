@@ -18,7 +18,8 @@ from psycopg.conninfo import conninfo_to_dict, make_conninfo
 
 import db
 
-TEST_DATABASE = "twiggy_test"
+# Several test runs can go side by side if each has its own database name.
+TEST_DATABASE = os.environ.get("TEST_DATABASE", "twiggy_test")
 
 
 def _prepare_test_database() -> str:
