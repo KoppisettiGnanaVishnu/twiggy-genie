@@ -13,6 +13,7 @@ from fastapi.responses import JSONResponse
 
 from api.accounts import router as accounts_router
 from api.chat import router as chat_router
+from api.groups import router as groups_router
 from api.orders import router as orders_router
 from api.restaurants import all_dishes as dishes_router
 from api.restaurants import router as restaurants_router
@@ -39,6 +40,7 @@ app.include_router(accounts_router)
 app.include_router(restaurants_router)
 app.include_router(dishes_router)
 app.include_router(orders_router)
+app.include_router(groups_router)
 app.include_router(chat_router)
 
 

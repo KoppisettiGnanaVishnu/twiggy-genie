@@ -139,6 +139,41 @@ CREATE TABLE IF NOT EXISTS order_items (
 );
 
 -- ---------------------------------------------------------------------------
+-- Group orders: friends add dishes to one person's cart through a secret link
+-- ---------------------------------------------------------------------------
+
+-- The link belongs to the cart. Placing the order or emptying the cart deletes the cart, so the
+-- link, its guests and their picks end by themselves.
+CREATE TABLE IF NOT EXISTS group_links (
+    code          TEXT PRIMARY KEY,               -- 128 random bits, so it can't be guessed
+    user_id       UUID NOT NULL UNIQUE REFERENCES carts (user_id) ON DELETE CASCADE,
+    host_name     TEXT NOT NULL,
+    restaurant_id TEXT NOT NULL REFERENCES restaurants (id),
+    expires_at    TIMESTAMPTZ NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS group_guests (
+    id        TEXT PRIMARY KEY,                   -- secret: only that guest's browser has it
+    code      TEXT NOT NULL REFERENCES group_links (code) ON DELETE CASCADE,
+    name      TEXT NOT NULL,                      -- UNTRUSTED TEXT: never put it in a prompt
+    diet      TEXT NOT NULL CHECK (diet IN ('veg', 'jain', 'eggetarian', 'nonveg')),
+    allergens TEXT[] NOT NULL CHECK (
+        allergens <@ ARRAY['dairy', 'egg', 'gluten', 'peanut', 'shellfish', 'soy', 'tree_nut']
+    )
+);
+CREATE INDEX IF NOT EXISTS idx_group_guests_code ON group_guests (code);
+
+-- Who picked what. The dishes themselves are in cart_items, like any other dish.
+CREATE TABLE IF NOT EXISTS group_picks (
+    guest_id TEXT NOT NULL REFERENCES group_guests (id) ON DELETE CASCADE,
+    user_id  UUID NOT NULL,                       -- the host, whose cart holds the dish
+    dish_id  TEXT NOT NULL,
+    quantity SMALLINT NOT NULL CHECK (quantity > 0),
+    PRIMARY KEY (guest_id, dish_id),
+    FOREIGN KEY (user_id, dish_id) REFERENCES cart_items (user_id, dish_id) ON DELETE CASCADE
+);
+
+-- ---------------------------------------------------------------------------
 -- Genie's chat
 -- ---------------------------------------------------------------------------
 
