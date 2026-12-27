@@ -1,9 +1,11 @@
-"""Two things that are too important to leave to an AI model.
+"""Things that are too important to leave to an AI model.
 
 1. Did the user really say yes?
 2. Did the user mention an allergen?
+3. Did the user ask to swap a dish?
+4. Which language should the reply be in?
 
-Both are simple word rules, so they give the same answer every time and can be tested.
+All are simple word rules, so they give the same answer every time and can be tested.
 """
 
 import re
@@ -31,6 +33,42 @@ def is_yes(message: str) -> bool:
     if "?" in text or words & _NOT_YES:
         return False
     return bool(words & _YES) or any(phrase in text for phrase in _YES_PHRASES)
+
+
+_POLITE = {
+    "please", "pls", "thanks", "thank", "you", "it", "the", "order", "place", "go", "ahead", "do",
+    "looks", "good", "kar", "karo", "theek", "thik", "hai", "kardo", "that's", "fine", "genie",
+}
+
+
+def is_only_yes(message: str) -> bool:
+    """A yes with nothing else in it. "Yes, and add a coke" is not one."""
+    words = set(re.findall(r"[\w']+|👍", message.lower().replace("’", "'")))
+    return is_yes(message) and words <= _YES | _POLITE
+
+
+def wants_swap(message: str) -> bool:
+    return bool(re.search(r"\b(swap|replace|exchange|badal|badlo)\b", message.lower()))
+
+
+_HINGLISH = {
+    "hai", "hain", "ka", "ki", "ke", "ko", "kya", "kuch", "mujhe", "chahiye", "khana", "bhai",
+    "yaar", "karo", "kar", "do", "nahi", "nahin", "haan", "mangwao", "mangao", "andar", "wala",
+    "aur", "se", "mein", "bhej", "acha", "accha", "theek", "thik", "mat", "bina", "jaldi",
+}
+
+
+def language_of(messages: list[str]) -> str:
+    """The language of the newest message that shows one. "Ok" alone says nothing."""
+    for message in reversed(messages):
+        if re.search(r"[\u0900-\u0d7f]", message):
+            return "the same Indian script the user wrote in"
+        words = re.findall(r"[a-z]+", message.lower())
+        if len(set(words) & _HINGLISH) >= 2:
+            return "Hinglish (Hindi in English letters)"
+        if len(words) >= 3:
+            return "English"
+    return "English"
 
 
 _BEFORE = re.compile(  # "no peanuts", "allergic to soy and dairy", but not "no, peanuts are fine"

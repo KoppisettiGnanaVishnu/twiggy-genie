@@ -14,7 +14,7 @@ from starlette.routing import Route
 
 import seed
 from genie import llm
-from genie.understand import is_yes, mentioned_allergens
+from genie.understand import is_only_yes, is_yes, language_of, mentioned_allergens
 
 from .conftest import serve
 
@@ -357,3 +357,66 @@ def test_not_yes(message):
 ])
 def test_mentioned_allergens(message, expected):
     assert mentioned_allergens(message) == expected
+
+
+# --- Fixes for problems seen with real models -----------------------------------------------
+
+
+@pytest.mark.parametrize("message, expected", [
+    ("yes", True), ("Yes please, place the order", True), ("haan kar do", True), ("ok, go ahead", True),
+    ("yes and add a coke", False), ("yes but make it two", False), ("no", False),
+])
+def test_only_yes(message, expected):
+    assert is_only_yes(message) == expected
+
+
+@pytest.mark.parametrize("messages, expected", [
+    (["order 10 paneer biryanis for the office"], "English"),
+    (["bhai kuch jain khana mangwao 300 ke andar"], "Hinglish"),
+    (["mujhe kuch spicy chahiye", "ok"], "Hinglish"),
+    (["mujhe kuch spicy chahiye", "show me the menu please"], "English"),
+    (["मुझे खाना चाहिए"], "script"),
+])
+def test_language(messages, expected):
+    assert expected in language_of(messages)
+
+
+def test_a_yes_still_places_the_order_when_every_model_is_down(chat):
+    c = chat()
+    c.say("order rava upma", *ORDER)
+    events = c.say("yes", 500, 500)
+    assert "is placed" in text(events) and len(c.orders()) == 1
+
+
+def test_models_down_and_a_yes_with_extra_wishes_places_nothing(chat):
+    c = chat()
+    c.say("order rava upma", *ORDER)
+    c.say("yes and add a coke", 500, 500)
+    assert c.orders() == []
+
+
+def test_lowering_the_quantity_is_not_a_swap(chat):
+    c = chat()
+    c.say("two rava upma", [call("add_to_cart", dish_id="D0001", quantity=2)], *ORDER[1:])
+    events = c.say(
+        "swap the upma for something less spicy",
+        [call("update_cart_item", dish_id="D0001", quantity=1)], [call("preview_order")],
+        [call("update_cart_item", dish_id="D0001", quantity=0)],
+        [call("add_to_cart", dish_id="D0004", quantity=2)], [call("preview_order")], "Swapped.",
+    )
+    assert "isn't swapped yet" in refusals(events)[0] and len(refusals(events)) == 1
+    assert [i["dish_id"] for i in c.http.get("/api/cart").json()["items"]] == ["D0004"]
+
+
+def test_a_model_that_shows_its_reasoning_is_replaced(chat):
+    events = chat().say(
+        "something nice", "The user wants something nice. According to the instructions I ask.",
+        "What are you in the mood for?",
+    )
+    assert text(events).strip() == "What are you in the mood for?"
+
+
+def test_waits_when_a_model_will_be_free_again_soon(chat, monkeypatch):
+    monkeypatch.setattr(llm, "REST_AFTER_LIMIT", 1)
+    events = chat().say("hello", 429, 429, "Hi, sorry for the wait.")
+    assert text(events).strip() == "Hi, sorry for the wait."
