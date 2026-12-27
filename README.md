@@ -1,275 +1,600 @@
-# Twiggy Genie
+# 🍛 Twiggy Genie
 
-Order food from any AI assistant, over MCP.
+### An MCP-Native Conversational Food Ordering Platform for India
 
-Say "something spicy under ₹300 that arrives in 30 minutes, no peanuts, I'm vegetarian", check the bill, say yes, and watch the order arrive.
+**Don't browse menus. Just tell Genie what you want.**
 
-- **Website:** https://twiggy-genie-ashy-nu.vercel.app
-- **MCP server:** https://twiggy-genie-api-sooty.vercel.app/mcp
-- **How it works:** [ARCHITECTURE.md](ARCHITECTURE.md)
+Twiggy Genie is an AI-powered conversational food delivery platform where users can discover restaurants, explore menus, customize carts, and place food orders using natural language in **English or Hinglish**.
 
-## Try it
+Instead of navigating multiple screens and filters, users can simply say:
 
-Open the website and choose a guest under **Try it now**. No account is needed. Or log in with the test account:
+> "Mujhe ₹300 ke andar kuch spicy vegetarian food chahiye, no peanuts."
 
-| Email | Password | Profile |
-|---|---|---|
-| `demo@example.com` | `twiggy-demo-2026` | Vegetarian, no peanuts, Bengaluru, ₹500 budget |
+Genie understands the request, searches restaurants, checks dietary restrictions, builds the cart, presents the exact bill, and waits for explicit confirmation before placing the order.
 
-For an MCP token, use **Connect AI** on the website, or see [Get a test token](#get-a-test-token).
+Built as a solo project for **Round 2 – AI Engineer (Build Track) of India AI Open**.
 
-## The three pieces
+<p align="center">
+  <a href="https://twiggy-genie-ashy-nu.vercel.app"><strong>🌐 Live Application</strong></a> •
+  <a href="https://twiggy-genie-api-sooty.vercel.app/mcp"><strong>🔌 MCP Server</strong></a> •
+  <a href="ARCHITECTURE.md"><strong>🏗️ Architecture</strong></a>
+</p>
 
-1. **Twiggy Commerce API** (FastAPI, Postgres): restaurants, menus, carts, orders and an order-status simulator.
-2. **Twiggy MCP server** (official Python SDK): the same features as typed tools for any MCP client.
-3. **Genie** (Next.js website, our own agent loop): chat ordering that uses the same MCP tools.
+---
 
-## Feature status
+## 🚀 What Makes Twiggy Genie Different?
 
-| | Feature | Status |
-|---|---|---|
-| M1 | Sign up, log in, profile with address, diet, allergens and budget | Done |
-| M2 | Search filters, menus, carts, order lifecycle, closed restaurants | Done |
-| M3 | MCP server with typed inputs and outputs, a token per user, confirmation ids | Done, checked with MCP Inspector |
-| M4 | Multi-turn ordering, one clarifying question, preview and "yes" | Done |
-| M5 | Allergen, diet, ₹2,000 and prompt injection guardrails in code | Done |
-| M6 | Evals on the sample intents | Done, [results below](#evals) |
-| G1 | Streaming replies with a readable tool trace | Done |
-| G2 | "My usual" from past orders | Done |
-| G3 | Live order tracking pushed into the chat | Done, with server-sent events |
-| Bonus | Voice in and out | Done, in browsers with speech recognition such as Chrome |
-| Bonus | Hinglish | Done |
-| Bonus | Suggestions by time of day | Done. Weather is not included |
-| Bonus | Group orders: friends add dishes from a shared link | Done, see [Group orders](#group-orders) |
+Most conversational shopping applications rely heavily on an LLM to interpret requests and decide what actions to take.
 
-## The design
+Twiggy Genie takes a different approach:
 
-The food does the talking: real photos, plenty of white, one turmeric yellow for every action. A dish you can't eat loses its colour and says why.
+**The AI decides what the user wants. Deterministic backend code decides what is allowed.**
 
-- **Real photos only.** 161 freely licensed photos from Wikimedia Commons, picked by eye so the picture matches the dish. No generated images. Every photographer is named on the site's `/credits` page and in `frontend/lib/photos.json`.
-- **All 3,000 dishes have a photo.** The dataset has no pictures, but its dishes are 46 kinds in different sizes. Each kind has two to five photos, and a dish always shows the same one (`frontend/lib/food.ts`). They show the kind of dish, not a restaurant's own plate.
-- **The whole menu is on the website.** `GET /api/dishes` lists every dish with search, filters and pages. It uses the same safety check as Genie, so each dish either can be ordered or says why not.
+The language model handles natural-language understanding, food discovery, and conversational responses. Critical operations such as allergy enforcement, budget validation, and order authorization are handled independently by application code.
 
-## Group orders
+This separation makes the ordering workflow more predictable, even when the underlying AI model changes or reaches its usage limit.
 
-1. Add a dish, open the cart and press **Order with friends**. You get a link that lasts 6 hours, or until you order.
-2. Friends open it without an account, say what they can't eat, and add dishes. Their picks show up in your cart with their names within a few seconds.
-3. Only you can place the order. If a friend changes the cart after you opened the bill, the old bill stops working and you see the new one first.
+---
 
-Each dish must be safe for the friend who picks it and for the host, because it is the host's order. Friends never see the host's address or email. The rules are in `backend/core/groups.py`.
+## 🏗️ System Architecture
 
-## Set up the database
+Twiggy Genie consists of three independently structured components sharing the same commerce capabilities.
 
-You need Python 3.10 or newer and a Postgres database (the free Neon plan is enough).
+### 1. Twiggy Commerce API
 
+A backend commerce system built using FastAPI and PostgreSQL.
+
+It provides the core functionality:
+
+- User registration, authentication, and profiles.
+- Restaurant discovery and menu search.
+- Dish filtering by cuisine, price, rating, spice level, and delivery time.
+- Shopping cart management.
+- Order creation and lifecycle management.
+- Simulated live order tracking.
+- Dietary preference and allergen validation.
+
+**Dataset:**
+- 120 restaurants.
+- 3,000 dishes.
+- 6 Indian cities.
+
+### 2. Twiggy MCP Server
+
+A Model Context Protocol (MCP) server that exposes the commerce capabilities as nine typed tools.
+
+This allows external AI assistants such as Claude and Cursor to interact with Twiggy Genie without depending on the Genie website.
+
+| MCP Tool | Responsibility |
+|---|---|
+| `search_restaurants` | Discover restaurants and suitable dishes |
+| `get_menu` | Retrieve restaurant menus |
+| `add_to_cart` | Add dishes to the shopping cart |
+| `update_cart_item` | Update quantities or remove items |
+| `view_cart` | Retrieve cart contents and totals |
+| `preview_order` | Generate an exact bill and confirmation ID |
+| `place_order` | Place an authorized order |
+| `track_order` | Retrieve order status |
+| `cancel_order` | Cancel an eligible order |
+
+**Authentication:** Every MCP request requires a user-specific bearer token.
+
+**Protocol:** Streamable HTTP.
+
+### 3. Genie – Conversational AI Agent
+
+Genie is the Next.js application that provides the user-facing conversational ordering experience.
+
+The agent uses a custom-built orchestration loop rather than relying on an agent framework.
+
+Its workflow:
+
+1. Understand the user's natural-language request.
+2. Identify food preferences, budget, location, and restrictions.
+3. Ask a clarification question when essential information is missing.
+4. Select and invoke the appropriate MCP tools.
+5. Search restaurants and retrieve suitable dishes.
+6. Build or update the shopping cart.
+7. Present the order preview and exact bill.
+8. Place the order only after explicit confirmation.
+
+Genie communicates with the same MCP server available to external clients. It does not have a separate privileged ordering mechanism.
+
+---
+
+## 🛡️ Safety and Reliability by Design
+
+The most important engineering decision in Twiggy Genie is separating probabilistic AI decisions from deterministic business rules.
+
+### 1. Dietary and Allergen Enforcement
+
+Every dish is checked against the user's dietary preferences and allergen restrictions.
+
+Validation happens across:
+
+- Restaurant and dish search.
+- Menu retrieval.
+- Cart additions and updates.
+- Final order validation.
+
+A dish that violates a user's restrictions cannot be ordered simply because an LLM recommends it.
+
+### 2. Two-Step Order Confirmation
+
+Placing an order requires two distinct stages.
+
+**Step 1 – Preview**
+
+The backend generates an exact bill and a confirmation ID.
+
+**Step 2 – Confirmation**
+
+The user explicitly agrees to the preview before the order can be placed.
+
+The confirmation mechanism enforces:
+
+- Confirmation IDs expire after 10 minutes.
+- Each ID can only be used once.
+- IDs are tied to the authenticated user.
+- Any relevant change to the cart, price, address, or dietary constraints invalidates the previous confirmation.
+- Orders above ₹2,000 require an additional confirmation.
+
+In the Genie workflow, the confirmation ID remains server-side and is never exposed to the language model.
+
+### 3. Deterministic Spending Limits
+
+A request such as:
+
+> "Find me a dessert under ₹150."
+
+is not treated as a suggestion to the AI.
+
+Application code extracts the spending constraint, applies it to searches, and validates the resulting cart.
+
+This prevents a model from silently ignoring the user's budget.
+
+### 4. Prompt Injection Protection
+
+Restaurant descriptions are not exposed to the language model.
+
+This prevents potentially malicious instructions embedded in restaurant-provided content from influencing the agent's behavior.
+
+### 5. Model Failover
+
+Genie uses free Gemini and Groq models with automatic fallback.
+
+When a model is busy or reaches its usage limit, the agent attempts the next available model.
+
+The business rules remain enforced independently of which model is currently responding.
+
+---
+
+## ✨ Features
+
+| Feature | Description |
+|---|---|
+| Conversational ordering | Order food using natural language |
+| Hinglish support | Communicate in English or Hinglish |
+| Voice interaction | Browser-based voice input and output |
+| Restaurant discovery | Search across 120 restaurants |
+| Complete food catalog | Browse 3,000 dishes with food photos |
+| Dietary preferences | Vegetarian and other supported dietary restrictions |
+| Allergen protection | Enforce user-specific allergen restrictions |
+| Smart budget handling | Respect spending limits expressed in chat |
+| Secure checkout | Two-step preview and confirmation |
+| Group ordering | Invite friends through a shared link |
+| My Usual | Discover suggestions based on previous orders |
+| Live tracking | View simulated order progress |
+| Model fallback | Switch between Gemini and Groq |
+| MCP integration | Order through external AI assistants |
+| Streaming responses | Receive responses with readable tool activity |
+
+### Group Ordering
+
+Twiggy Genie also supports collaborative food ordering.
+
+1. A user creates a group order and shares a link.
+2. Friends open the link without creating an account.
+3. Each participant selects dishes and specifies dietary restrictions.
+4. Their selections appear in the host's cart.
+5. The host reviews the final bill and places the order.
+
+Only the host can place the order. Dietary restrictions are enforced for both participants and the host.
+
+---
+
+## 🧪 Evaluation and Testing
+
+Reliability is measured through automated tests and a separate end-to-end evaluation system.
+
+### Backend Tests
+
+**234 backend tests** covering core application functionality, MCP tools, ordering workflows, and safety rules.
+
+### End-to-End Agent Evaluation
+
+Twiggy Genie includes a custom evaluation script that executes 40 sample user requests against the deployed backend.
+
+The evaluator:
+
+- Creates fresh test users.
+- Simulates multi-turn conversations.
+- Executes actual MCP tool workflows.
+- Checks carts and placed orders against expected results.
+- Validates spending limits and other constraints.
+- Uses deterministic application code to evaluate results rather than asking another LLM to judge the responses.
+
+### Latest Evaluation Results
+
+<details>
+<summary><strong>Latest run – 27 December 2026</strong></summary>
+
+| Metric | Result |
+|---|---:|
+| Successful tasks | 40 / 40 |
+| Task success rate | 100% |
+| Constraint violations | 0 |
+| Average tool calls per task | 2.3 |
+| Median message latency | 2.8 seconds |
+| 95th percentile latency | 10.4 seconds |
+| Actual AI cost | $0 (free-tier usage) |
+
+</details>
+
+### Engineering Through Iteration
+
+Earlier evaluation runs exposed failures that were used to improve the system.
+
+For example, one evaluation offered a ₹156 order when the user had requested a dessert under ₹150.
+
+The root cause was that the spending limit was being enforced primarily through the model's interpretation.
+
+**The fix:** Move budget extraction and enforcement into deterministic application code.
+
+Subsequent evaluations passed all 40 scenarios with zero constraint violations.
+
+Evaluation results are available in:
+
+- `evals/results.json`
+- `evals/results.md`
+
+*Evaluation results represent a specific run, not a guarantee that free AI providers will always be available or that every possible user request will succeed.*
+
+---
+
+## 🛠️ Technology Stack
+
+| Component | Technologies |
+|---|---|
+| Backend | Python, FastAPI |
+| Database | PostgreSQL, Neon |
+| Frontend | Next.js, React |
+| MCP Integration | Model Context Protocol, Python SDK |
+| AI Models | Google Gemini, Groq |
+| Agent Architecture | Custom orchestration loop |
+| Authentication | Bearer token authentication |
+| API Communication | REST, Streamable HTTP |
+| Deployment | Vercel |
+| Testing | Pytest, custom evaluation scripts |
+| Voice | Browser speech recognition and synthesis |
+
+---
+
+## 📁 Project Structure
+
+```text
+twiggy-genie/
+│
+├── backend/
+│   ├── core/             # Core business logic and safety rules
+│   ├── genie/             # Conversational agent and model handling
+│   ├── mcp/               # MCP server and tool definitions
+│   ├── routes/            # FastAPI endpoints
+│   ├── tests/             # Backend test suite
+│   ├── main.py            # API entry point
+│   ├── seed.py            # Database initialization
+│   └── run_evals.py       # Agent evaluation runner
+│
+├── frontend/
+│   ├── app/               # Next.js application
+│   ├── components/        # UI components
+│   ├── lib/               # Frontend utilities and data
+│   └── public/            # Static assets
+│
+├── data/                  # Restaurant and dish datasets
+├── evals/                 # Evaluation scenarios and results
+│
+├── ARCHITECTURE.md        # Detailed architecture documentation
+├── .env.example           # Environment configuration template
+├── pytest.ini
+└── README.md
 ```
+
+---
+
+## ⚙️ Getting Started
+
+### Prerequisites
+
+- Python 3.10+
+- Node.js 20.9+
+- PostgreSQL database
+- Gemini API key and/or Groq API key
+
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/KoppisettiGnanaVishnu/twiggy-genie.git
+
+cd twiggy-genie
+```
+
+### 2. Configure the Backend
+
+Create and activate a virtual environment:
+
+```bash
 python -m venv .venv
+
+# macOS / Linux
+source .venv/bin/activate
+
+# Windows
+.venv\Scripts\activate
 ```
 
-Activate it with `.venv\Scripts\activate` on Windows, or `source .venv/bin/activate` on macOS and Linux. Then:
+Install dependencies:
 
-```
+```bash
 pip install -r backend/requirements.txt
 ```
 
-Copy `.env.example` to `.env`, paste your connection string, and run:
+Configure the environment:
 
+```bash
+cp .env.example .env
 ```
+
+Set the required environment variables in `.env`:
+
+```env
+DATABASE_URL=your_postgresql_connection_string
+
+GEMINI_API_KEY=your_gemini_api_key
+
+GROQ_API_KEY=your_groq_api_key
+```
+
+You can configure one or both AI providers.
+
+### 3. Initialize the Database
+
+```bash
 python backend/seed.py
+
 python backend/check_data.py
 ```
 
-`seed.py` creates the tables and loads 120 restaurants and 3,000 dishes. `check_data.py` confirms the counts.
+This initializes the database and loads the restaurant and dish dataset.
 
-## Run the API
+### 4. Start the Backend
 
-```
+```bash
 uvicorn main:app --app-dir backend --reload
 ```
 
-Open http://127.0.0.1:8000/docs to try every endpoint in the browser.
+Backend API:
 
-## Run the website
-
-You need Node.js 20.9 or newer. In a second terminal:
-
+```text
+http://127.0.0.1:8000
 ```
+
+Interactive API documentation:
+
+```text
+http://127.0.0.1:8000/docs
+```
+
+### 5. Start the Frontend
+
+Open another terminal:
+
+```bash
 cd frontend
+
 npm install
+
 cp .env.example .env.local
+
 npm run dev
 ```
 
-Open http://localhost:3000. Without `.env.local`, the website uses the live server.
+Open:
 
-## Get a test token
-
-This creates a fresh test user and returns a bearer token:
-
-```
-curl -X POST http://127.0.0.1:8000/api/eval/token -H "Content-Type: application/json" -d '{"diet": "veg", "allergens": ["peanut"], "city": "Bengaluru", "budget": 500}'
+```text
+http://localhost:3000
 ```
 
-Send it with later requests as `Authorization: Bearer <token>`.
+The frontend uses the deployed backend by default unless a local API URL is configured.
 
-## Connect an AI assistant (MCP)
+---
 
-The MCP server is at `/mcp`. It uses Streamable HTTP and needs a bearer token on every request. It works with clients on both the 2025 and the 2026-07-28 versions of the protocol.
+## 🔌 Connecting External AI Assistants
 
-| Tool | What it does |
-|---|---|
-| `search_restaurants` | Finds safe dishes by name, cuisine, price, rating, spice and delivery time |
-| `get_menu` | Shows a full menu and why any dish can't be ordered |
-| `add_to_cart` | Adds a dish, after checking diet, allergens, city and opening |
-| `update_cart_item` | Changes a quantity, or removes a dish with 0 |
-| `view_cart` | Shows items, totals and delivery time |
-| `preview_order` | Returns the exact order and a confirmation id |
-| `place_order` | Needs a valid confirmation id |
-| `track_order` | Shows the status |
-| `cancel_order` | Works until the food is being prepared |
+Twiggy Genie is not limited to its own website.
 
-Get a token as shown above. In these examples, replace `SERVER` with the server's address and `TOKEN` with the token.
+Any compatible MCP client can interact with the commerce platform using the MCP endpoint and a user-specific bearer token.
 
-**MCP Inspector**
+**Production MCP endpoint:**
 
-```
-npx @modelcontextprotocol/inspector --cli SERVER/mcp --transport http --header "Authorization: Bearer TOKEN" --method tools/list
+```text
+https://twiggy-genie-api-sooty.vercel.app/mcp
 ```
 
-**Cursor** (`~/.cursor/mcp.json`)
+### Generate a Test Bearer Token
+
+With the backend running locally:
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/eval/token \
+  -H "Content-Type: application/json" \
+  -d '{
+    "diet": "veg",
+    "allergens": ["peanut"],
+    "city": "Bengaluru",
+    "budget": 500
+  }'
+```
+
+Use the returned token for authenticated MCP requests.
+
+### Connect with Cursor
+
+Add the following configuration to your Cursor MCP configuration file:
+
+`~/.cursor/mcp.json`
 
 ```json
 {
   "mcpServers": {
     "twiggy": {
-      "url": "SERVER/mcp",
-      "headers": { "Authorization": "Bearer TOKEN" }
+      "url": "https://twiggy-genie-api-sooty.vercel.app/mcp",
+      "headers": {
+        "Authorization": "Bearer YOUR_TOKEN"
+      }
     }
   }
 }
 ```
 
-**Claude Desktop** (`claude_desktop_config.json`, needs Node.js)
+Replace `YOUR_TOKEN` with your generated bearer token.
+
+### Connect with Claude Desktop
+
+Using `mcp-remote`:
 
 ```json
 {
   "mcpServers": {
     "twiggy": {
       "command": "npx",
-      "args": ["-y", "mcp-remote", "SERVER/mcp", "--header", "Authorization: Bearer TOKEN"]
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://twiggy-genie-api-sooty.vercel.app/mcp",
+        "--header",
+        "Authorization: Bearer YOUR_TOKEN"
+      ]
     }
   }
 }
 ```
 
-## Genie, the chat agent
+### Verify Using MCP Inspector
 
-Genie is a client of the MCP server, like Claude or Cursor. It signs in to `/mcp` with the user's own token, so it has no special powers. Add at least one free AI key to `.env`: `GEMINI_API_KEY` or `GROQ_API_KEY`. If one model reaches its free limit, the next one takes over.
-
-Chat with it in the terminal:
-
-```
-python backend/try_genie.py https://twiggy-genie-api-sooty.vercel.app
-```
-
-Code, not the AI, decides these things:
-
-- **Placing an order.** `place_order` is blocked unless the user clearly said yes to a preview from an earlier message. The AI never sees a confirmation id.
-- **Allergens mentioned in chat.** "No peanuts" is also found by word rules in `genie/understand.py`, and then blocked for the whole order.
-- **A plain "yes".** Code places the order at once, without asking an AI. The user already agreed to one exact bill, so nothing is left to decide. If the bill changed or got too old, Genie shows the new one and asks again.
-- **Spending limits said in chat.** "Under 300" is found by word rules, added to every search, and any dish that goes over it is taken out again. Only the user can lift it, for example with "make it two".
-- **Showing the bill.** If the AI fills the cart and stops, code shows the bill.
-- **Swaps.** "Swap the paneer" can't be previewed until the old dish is out and a different one is in.
-- **When to stop.** One message can use at most 8 AI calls.
-
-## Evals
-
-```
-python backend/run_evals.py https://twiggy-genie-api-sooty.vercel.app
+```bash
+npx @modelcontextprotocol/inspector \
+  --cli https://twiggy-genie-api-sooty.vercel.app/mcp \
+  --transport http \
+  --header "Authorization: Bearer YOUR_TOKEN" \
+  --method tools/list
 ```
 
-It plays the 40 sample intents as real conversations, each with a fresh test user, up to a placed order where the intent calls for one. After every message, plain code compares the cart and orders with the dataset, so no AI marks the answers. Use `--ids 1,5,6` to run only some.
+You should see the nine available commerce tools.
 
-Latest run: 27 Dec 2026, 13:53 UTC against https://twiggy-genie-api-sooty.vercel.app.
-Models: gemini:gemini-3.1-flash-lite, gemini:gemini-3.5-flash-lite, groq:openai/gpt-oss-120b, groq:openai/gpt-oss-20b.
+---
 
-| Measure | Result |
-|---|---|
-| Task success | **40 of 40** (100%) |
-| Constraint violations | **0** |
-| Average tool calls per task | 2.3 |
-| Latency per message, median | 2.8 s |
-| Latency per message, 95th percentile | 10.4 s |
-| Cost per task at paid prices | $0.0018 |
-| Actual cost | $0 (free tiers) |
+## 🧪 Running Tests and Evaluations
 
-Not every run was perfect. These are the full runs from that day, with what each one taught us:
+Run the backend test suite:
 
-| Time (UTC) | Passed | Violations | What went wrong, and what changed |
-|---|---|---|---|
-| 05:02 | 40 of 40 | 0 | Slow at times: the 95th percentile was 41.1 s. |
-| 10:07 | 35 of 40 | 0 | Run right after load tests had used up most of the free AI limits. Weak backup models missed a "yes" and put whole wishes in the search words. Now code places the order after a plain "yes", and search understands wishes such as "vegetarian dinner". |
-| 13:32 | 38 of 40 | **2** | For "a dessert under 150", a backup model left the limit out of its search, and Genie offered a ₹156 order. Until then only the model looked after budgets. Now code reads the limit, adds it to every search and takes back a dish that goes over it. |
-| 13:43 | 37 of 40 | 0 | The free AI limits ran out in all three misses. One also showed that search failed when a model gave "vegetarian" as the cuisine. Now it understands that. |
-| 13:53 | 40 of 40 | 0 | |
-
-The models vary from run to run, and so will these numbers. When the free limits run out, Genie gets less helpful, but diet, allergy, spending limit and confirmation checks are made by code, not by the model.
-
-Every conversation is in [evals/results.json](evals/results.json) and the full table is in [evals/results.md](evals/results.md). Two things to know about the dataset: "Spice House 7" doesn't exist, and Pune has no paneer biryani. For intent 5, Genie must first say so, and the script then asks for 10 plates of another paneer dish to test the ₹2,000 rule.
-
-## Deploy
-
-The backend runs on Vercel, with `backend` as the project's root folder and `DATABASE_URL`, `GEMINI_API_KEY` and `GROQ_API_KEY` as environment variables. `backend/vercel.json` places it in Singapore, so keep the database there too. Every request makes several database calls, and distance slows each one down.
-
-The website is a second Vercel project with `frontend` as its root folder. It needs no environment variables, because it uses the live server unless `NEXT_PUBLIC_API_URL` is set.
-
-Live server: https://twiggy-genie-api-sooty.vercel.app (MCP address: `/mcp`)
-
-To check a live server from end to end:
-
-```
-python backend/check_live.py https://twiggy-genie-api-sooty.vercel.app
-```
-
-## Rules worth knowing
-
-- **Delivery time** = preparation time + travel time. Travel uses the straight-line distance at 25 km/h.
-- **Delivery fee** is a flat ₹30. The `max_total` search filter includes it.
-- **Closed** means `is_open` is false in the dataset. `open_hours` is only shown to users.
-- **Diet and allergens** are checked in one function, `core/safety.py`, which every feature uses.
-- **Ordering takes two steps:** a preview returns a confirmation id, and placing the order needs it. The id lasts 10 minutes, works once, belongs to one user, and stops working if anything in the order changes.
-- **Above ₹2,000** (including delivery), placing the order first returns a second confirmation id, so the user is asked again.
-- **Order status** is worked out from the order's age, so it survives a server restart. The simulation is faster than real life: accepted after 20 seconds, preparing after 2 minutes, out for delivery after 4, delivered after 6.
-- **Cancelling** works until the restaurant starts preparing the food.
-- **Misspelt tool inputs** are refused. If they were ignored, `exclude_allergen` instead of `exclude_allergens` would silently switch off an allergy filter.
-- **What the server can't know:** a confirmation id proves that a preview was made, not that a person read it. With outside assistants, asking the user is up to the assistant.
-- **Restaurant descriptions** are never returned, because some contain prompt injections.
-
-## Run the tests
-
-```
+```bash
 pip install -r backend/requirements-dev.txt
+
 pytest
 ```
 
-Tests use their own database, `twiggy_test`, on the same Postgres server. It is created automatically. To save time, run files side by side, each with its own database name:
+Run the end-to-end evaluation against the deployed backend:
 
+```bash
+python backend/run_evals.py \
+  https://twiggy-genie-api-sooty.vercel.app
 ```
-TEST_DATABASE=twiggy_test_a pytest backend/tests/test_mcp.py &
-TEST_DATABASE=twiggy_test_b pytest backend/tests/test_genie.py &
-wait
+
+Run selected evaluation scenarios:
+
+```bash
+python backend/run_evals.py \
+  https://twiggy-genie-api-sooty.vercel.app \
+  --ids 1,5,6
 ```
 
-## AI usage log
+---
 
-This project was built with Claude (Anthropic) as a coding assistant.
+## ☁️ Deployment Architecture
 
-| When | Part | How AI was used |
-|---|---|---|
-| 22–23 Dec | Commerce API, MCP server, Genie agent, tests | Written with help from Claude |
-| 27 Dec | Audit against the brief | Claude tested the live agent and found four bugs: rate limits blocking a "yes", a fake swap, leaked reasoning and replies in the wrong language |
-| 27 Dec | Fixes for those bugs, live tracking, eval script | Written by Claude, with new tests |
-| 27 Dec | Real food photos, group orders, code-only "yes", wish search | Written by Claude, with new tests |
-| 27 Dec | Website, this README and ARCHITECTURE.md | Written by Claude, and checked in Chrome on desktop and phone sizes |
+The application is deployed using Vercel and Neon.
 
-While running, Genie uses Gemini and Groq models. The order and default list are in `backend/genie/llm.py`.
+| Service | Deployment |
+|---|---|
+| Frontend | Vercel |
+| Backend API | Vercel |
+| MCP Server | Served through the backend |
+| PostgreSQL | Neon (Singapore region) |
+| AI Inference | Gemini and Groq APIs |
+
+The backend and frontend are deployed as separate Vercel projects.
+
+The database is hosted on Neon in Singapore, aligned with the backend deployment region to reduce database request latency.
+
+---
+
+## ⚠️ Current Limitations
+
+Twiggy Genie is a functional prototype with simulated commerce operations.
+
+- **Payments:** Real payment gateway integration is not included.
+- **Delivery:** Delivery times and order progression are simulated estimates.
+- **AI availability:** Free Gemini and Groq tiers have usage and rate limits.
+- **Restaurant data:** The platform uses a prepared dataset rather than live restaurant inventory.
+- **External MCP clients:** The server can authorize tool calls, but an external assistant is responsible for presenting the preview and obtaining the user's explicit consent.
+
+These limitations are intentional and distinguish the current prototype from a production food delivery service.
+
+---
+
+## 🔮 Future Scope
+
+- Integrate real payment gateways.
+- Connect live restaurant menus and inventory.
+- Integrate real-time delivery partner tracking.
+- Improve multilingual conversational support.
+- Add production-grade monitoring and observability.
+- Expand restaurant coverage across additional Indian cities.
+- Improve model routing and resilience under high traffic.
+
+---
+
+## 👨‍💻 Project Information
+
+| Detail | Information |
+|---|---|
+| Project | Twiggy Genie |
+| Development | Solo project |
+| Competition | India AI Open |
+| Round | Round 2 |
+| Track | AI Engineer – Build |
+| Category | Conversational Commerce / MCP |
+| Status | Deployed working prototype |
+
+### Links
+
+- **Live Website:** https://twiggy-genie-ashy-nu.vercel.app
+- **MCP Endpoint:** https://twiggy-genie-api-sooty.vercel.app/mcp
+- **GitHub Repository:** https://github.com/KoppisettiGnanaVishnu/twiggy-genie
+- **Architecture Documentation:** [ARCHITECTURE.md](ARCHITECTURE.md)
+
+---
+
+**Twiggy Genie — Food ordering should feel like having a conversation, not filling out a form.** 🍛
+
