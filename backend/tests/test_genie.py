@@ -183,15 +183,21 @@ def test_a_yes_does_not_cover_a_changed_cart(chat):
     c = chat()
     c.say("order rava upma", *ORDER)
     events = c.say(
-        "yes", [call("update_cart_item", dish_id="D0001", quantity=5)], [call("place_order")], "Hm",
+        "yes and make it five", [call("update_cart_item", dish_id="D0001", quantity=5)],
+        [call("place_order")], "Hm",
     )
     assert "hasn't said yes" in refusals(events)[0] and c.orders() == []
     # The same, when the cart changes on the website instead.
     c.say("order it", [call("preview_order")], "Shall I?")
     c.http.patch("/api/cart/items/D0001", json={"quantity": 9})
-    events = c.say("yes", [call("place_order")], "It changed.")
-    assert "changed after the preview" in refusals(events)[0]
-    assert c.orders() == []
+    events = c.say("yes")
+    assert "changed after the preview" in refusals(events)[0] and c.orders() == []
+    # The new bill is shown at once, and a new yes places it.
+    assert next(e for e in events if e["type"] == "preview")["cart"]["items"][0]["quantity"] == 9
+    c.say("yes")
+    if not c.orders():  # above ₹2,000 it takes one more
+        c.say("yes")
+    assert c.orders()[0]["items"][0]["quantity"] == 9
 
 
 def test_a_new_preview_always_needs_a_new_yes(chat):
@@ -200,7 +206,9 @@ def test_a_new_preview_always_needs_a_new_yes(chat):
     events = c.say("yes order my cart", [call("preview_order")], [call("place_order")], "Shall I?")
     assert len(refusals(events)) == 1 and c.orders() == []
     # Even after a yes, a fresh preview might show something different.
-    events = c.say("yes", [call("preview_order")], [call("place_order")], "Shall I?")
+    events = c.say(
+        "yes, show my bill again", [call("preview_order")], [call("place_order")], "Shall I?"
+    )
     assert len(refusals(events)) == 1 and c.orders() == []
 
 
@@ -214,9 +222,9 @@ def test_two_tool_calls_in_one_reply(chat):
 def test_above_2000_needs_yes_in_two_separate_messages(chat):
     c = chat()
     c.say("10 rava upma", [call("add_to_cart", dish_id="D0001", quantity=10)], *ORDER[1:])
-    events = c.say("yes", [call("place_order")], [call("place_order")], "Are you sure?")
+    events = c.say("yes and hurry", [call("place_order")], [call("place_order")], "Are you sure?")
     assert len(refusals(events)) == 1 and c.orders() == []
-    c.say("yes", [call("place_order")], "Placed.")
+    c.say("yes")
     assert len(c.orders()) == 1
 
 
@@ -385,11 +393,26 @@ def test_language(messages, expected):
     assert expected in language_of(messages)
 
 
-def test_a_yes_still_places_the_order_when_every_model_is_down(chat):
+def test_a_plain_yes_places_the_order_without_asking_a_model(chat, model):
     c = chat()
     c.say("order rava upma", *ORDER)
-    events = c.say("yes", 500, 500)
+    before = len(model.requests)
+    events = c.say("yes", "I will not order anything.")
     assert "is placed" in text(events) and len(c.orders()) == 1
+    assert len(model.requests) == before
+
+
+def test_a_hinglish_yes_gets_a_hinglish_answer(chat):
+    c = chat()
+    c.say("mujhe rava upma chahiye", *ORDER)
+    assert "Ho gaya!" in text(c.say("haan kar do")) and len(c.orders()) == 1
+
+
+def test_a_yes_after_the_cart_was_emptied(chat):
+    c = chat()
+    c.say("order rava upma", *ORDER)
+    c.http.delete("/api/cart")
+    assert text(c.say("yes")) == "Nothing is ordered. The cart is empty." and c.orders() == []
 
 
 def test_models_down_and_a_yes_with_extra_wishes_places_nothing(chat):

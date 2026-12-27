@@ -320,16 +320,38 @@ def _fallback_text(steps: list[dict]) -> str:
     return "Sorry, I didn't get that. What would you like to eat?"
 
 
-def _order_text(events: list[dict]) -> str:
-    """Reports on a placed order when no AI model is there to do it."""
-    for event in events:
-        if event["type"] == "order":
-            order = event["order"]
-            return (f"Done! Your order from {order['restaurant_name']} is placed. The total is "
-                    f"₹{order['total']} and it should arrive in about {order['eta_minutes']} minutes.")
+async def _place_now(turn: Turn, hinglish: bool) -> tuple[str, list[dict]]:
+    """Places the order after a plain "yes". Returns what Genie says and the events.
+
+    The user has agreed to one exact bill, so there is nothing left for an AI to decide. A small
+    model once answered a yes without ordering. Code can't, and it is also much faster.
+    """
+    _, events = await turn.run_tool("place_order", "{}")
+    order = next((e["order"] for e in events if e["type"] == "order"), None)
+    if order:
+        place, total, minutes = order["restaurant_name"], order["total"], order["eta_minutes"]
+        if hinglish:
+            return (f"Ho gaya! {place} se aapka order place ho gaya. Total ₹{total} hai aur "
+                    f"khana lagbhag {minutes} minute mein aa jayega."), events
+        return (f"Done! Your order from {place} is placed. The total is ₹{total} and it should "
+                f"arrive in about {minutes} minutes."), events
     if events[0]["ok"]:
-        return "This order is above ₹2,000, so please say yes once more to confirm it."
-    return events[0]["text"]
+        if hinglish:
+            return "Order ₹2,000 se zyada ka hai, isliye ek baar aur haan boliye.", events
+        return "This order is above ₹2,000, so please say yes once more to confirm it.", events
+
+    # The cart or a price changed, or the bill is too old. Show the new bill and ask again.
+    _, new_bill = await turn.run_tool("preview_order", "{}")
+    events += new_bill
+    bill = next((e for e in new_bill if e["type"] == "preview"), None)
+    if bill is None:
+        return f"Nothing is ordered. {new_bill[0]['text']}", events
+    total = bill["cart"]["total"]
+    if hinglish:
+        return (f"Bill badal gaya hai, isliye abhi order nahi kiya. Naya total ₹{total} hai. "
+                "Order kar doon?"), events
+    return (f"Your bill changed or got too old, so nothing is ordered yet. The total is now "
+            f"₹{total}. Shall I place it?"), events
 
 
 async def reply_to(
@@ -367,8 +389,14 @@ async def reply_to(
         messages: list[dict] = [{"role": "system", "content": f"{PROMPT}\n{context}"}]
         messages += [{"role": m["role"], "content": m["text"]} for m in history]
         messages.append({"role": "user", "content": message})
+        agreed = turn.approved and is_only_yes(message)
+        if agreed:
+            answer, events = await _place_now(turn, language.startswith("Hinglish"))
+            for event in [*events, {"type": "text", "text": answer}]:
+                yield event
+            said.append(answer)
         try:
-            for _ in range(MAX_STEPS):
+            for _ in range(0 if agreed else MAX_STEPS):
                 reply = None
                 async for item in llm.ask(internet, messages, tools):
                     if isinstance(item, str):
@@ -395,19 +423,12 @@ async def reply_to(
                     for event in events:
                         yield event
                     messages.append({"role": "tool", "tool_call_id": call["id"], "content": output})
-            if not said or (turn.steps and reply.tool_calls):
+            if not said or (not agreed and turn.steps and reply.tool_calls):
                 said.append(_fallback_text(turn.steps))
                 yield {"type": "text", "text": said[-1]}
         except llm.ModelsUnavailable as error:
             logger.warning("No AI model answered: %s", error)
-            if turn.approved and not turn.steps and is_only_yes(message):
-                # The user has agreed to an exact order, so no AI is needed to place it.
-                _, events = await turn.run_tool("place_order", "{}")
-                for event in events:
-                    yield event
-                said.append(_order_text(events))
-                yield {"type": "text", "text": said[-1]}
-            elif turn.steps:  # some work is already done, so tell the user where things stand
+            if turn.steps:  # some work is already done, so tell the user where things stand
                 said.append(_fallback_text(turn.steps))
                 yield {"type": "text", "text": said[-1]}
             else:
