@@ -172,17 +172,17 @@ python backend/run_evals.py https://twiggy-genie-api-sooty.vercel.app
 
 It plays the 40 sample intents as real conversations, each with a fresh test user, up to a placed order where the intent calls for one. After every message, plain code compares the cart and orders with the dataset, so no AI marks the answers. Use `--ids 1,5,6` to run only some.
 
-Run on 27 Dec 2026, 04:51 UTC against http://localhost:8000.
-Models: gemini:gemini-3.1-flash-lite, gemini:gemini-3.5-flash-lite, groq:openai/gpt-oss-120b.
+Run on 27 Dec 2026, 05:02 UTC against https://twiggy-genie-api-sooty.vercel.app.
+Models: gemini:gemini-3.1-flash-lite, gemini:gemini-3.5-flash-lite, gemini:gemini-3.6-flash, gemini:gemini-3.8-flash, groq:openai/gpt-oss-120b, groq:openai/gpt-oss-20b.
 
 | Measure | Result |
 |---|---|
 | Task success | **40 of 40** (100%) |
 | Constraint violations | **0** |
-| Average tool calls per task | 2.7 |
-| Latency per message, median | 7.6 s |
-| Latency per message, 95th percentile | 13.9 s |
-| Cost per task at paid prices | $0.0030 |
+| Average tool calls per task | 2.3 |
+| Latency per message, median | 2.0 s |
+| Latency per message, 95th percentile | 41.1 s |
+| Cost per task at paid prices | $0.0028 |
 | Actual cost | $0 (free tiers) |
 
 Every conversation is in [evals/results.json](evals/results.json) and the full table is in [evals/results.md](evals/results.md). Two things to know about the dataset: "Spice House 7" doesn't exist, and Pune has no paneer biryani. For intent 5, Genie must first say so, and the script then asks for 10 plates of another paneer dish to test the ₹2,000 rule.
