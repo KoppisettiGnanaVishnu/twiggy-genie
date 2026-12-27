@@ -1,19 +1,19 @@
 import type { Metadata, Viewport } from "next";
-import { Bricolage_Grotesque, Figtree } from "next/font/google";
+import { Anek_Latin, Kalam } from "next/font/google";
 import "./globals.css";
 
-const display = Bricolage_Grotesque({ subsets: ["latin"], variable: "--display" });
-const body = Figtree({ subsets: ["latin"], variable: "--body" });
+const anek = Anek_Latin({ subsets: ["latin"], axes: ["wdth"], variable: "--anek" });
+const kalam = Kalam({ subsets: ["latin"], weight: ["400", "700"], variable: "--kalam" });
 
 export const metadata: Metadata = {
-  title: "Twiggy Genie: say it, eat it",
+  title: "Twiggy Genie: khana khaya?",
   description: "Order food by chatting. Genie respects your diet and allergies, and never orders without your yes.",
 };
-export const viewport: Viewport = { themeColor: "#17351f", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#f2643a", width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${display.variable} ${body.variable}`}>
+    <html lang="en" className={`${anek.variable} ${kalam.variable}`}>
       <body>{children}</body>
     </html>
   );

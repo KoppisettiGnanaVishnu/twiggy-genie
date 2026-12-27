@@ -6,11 +6,6 @@ import type { VegType } from "@/lib/types";
 export function Logo() {
   return (
     <span className="logo">
-      <svg viewBox="0 0 32 32" aria-hidden="true">
-        <path d="M16 29V13" stroke="var(--turmeric)" strokeWidth="2.6" strokeLinecap="round" />
-        <path d="M16 16C9 16 5 12 5 5c8 0 11 4 11 11Z" fill="var(--sprout)" />
-        <path d="M16 21c0-7 3-10 11-10 0 7-4 10-11 10Z" fill="var(--turmeric)" />
-      </svg>
       Twiggy Genie
     </span>
   );

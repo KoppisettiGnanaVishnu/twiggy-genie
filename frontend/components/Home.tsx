@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError, errorText, stream, words } from "@/lib/api";
 import type { Cart, ChatEvent, Message, Order, Profile, Step } from "@/lib/types";
+import { bowlFor, colours } from "@/lib/bowls";
 import { Bill } from "./Bill";
 import { Browse } from "./Browse";
 import { Logo } from "./bits";
@@ -17,7 +18,7 @@ type SavedChat = {
 const DIET_NAMES = { veg: "Veg", jain: "Jain", eggetarian: "Veg + egg", nonveg: "Non-veg" };
 const newKey = () => crypto.randomUUID();
 
-export function Home({ onLeave }: { onLeave: () => void }) {
+export function Home({ first, onLeave }: { first?: string; onLeave: () => void }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [cart, setCart] = useState<Cart | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -83,6 +84,15 @@ export function Home({ onLeave }: { onLeave: () => void }) {
     refreshCart(); // "no peanuts" can change the cart's rules
   }
 
+  // Send what the visitor typed on the welcome page, once.
+  const sentFirst = useRef(false);
+  useEffect(() => {
+    if (!profile || !first || sentFirst.current) return;
+    sentFirst.current = true;
+    send(first);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profile, first]);
+
   function ordered(order: Order) {
     setMessages((all) => [
       ...all, { key: newKey(), role: "assistant", text: "Your order is placed. I’ll keep you posted here.", steps: [], order },
@@ -101,15 +111,18 @@ export function Home({ onLeave }: { onLeave: () => void }) {
       <main className="loading">
         <Logo />
         {problem
-          ? <><p className="problem" role="alert">{problem}</p><button className="primary" onClick={() => location.reload()}>Try again</button></>
+          ? <><p className="problem" role="alert">{problem}</p><button className="pill" onClick={() => location.reload()}>Try again</button></>
           : <p role="status">Warming up the kitchen…</p>}
       </main>
     );
   }
   const count = cart?.items.reduce((sum, item) => sum + item.quantity, 0) ?? 0;
+  // The newest dish in the cart, or in the last order, gives the page its colour.
+  const newest = cart?.items.at(-1) ?? messages.findLast((m) => m.order)?.order?.items[0];
+  const bowl = newest ? bowlFor(newest.name) : "idli"; // idli suits every diet and has none of the allergens
   return (
-    <div className={`home view-${view}`}>
-      <header className="top">
+    <div className={`home view-${view}`} style={colours(bowl)}>
+      <header className="bar">
         <Logo />
         <button className="rules" onClick={() => setDialog("profile")} title="Change your food rules">
           <b>{DIET_NAMES[profile.diet]}</b>
@@ -123,7 +136,7 @@ export function Home({ onLeave }: { onLeave: () => void }) {
         </nav>
       </header>
 
-      <div className="tabs views" role="group" aria-label="View">
+      <div className="views" role="group" aria-label="View">
         <button aria-pressed={view === "chat"} onClick={() => setView("chat")}>Ask Genie</button>
         <button aria-pressed={view === "browse"} onClick={() => setView("browse")}>Browse menus</button>
         <button className="only-small" aria-pressed={view === "bill"} onClick={() => setView("bill")}>Bill{count > 0 && ` (${count})`}</button>
@@ -133,7 +146,7 @@ export function Home({ onLeave }: { onLeave: () => void }) {
         <Chat profile={profile} messages={messages} thinking={thinking} returning={returning} onSend={send} />
         <Browse profileKey={JSON.stringify([profile, cart?.avoiding])} onCart={setCart} />
       </main>
-      <Bill cart={cart} locked={thinking} onCart={setCart} onOrder={ordered} />
+      <Bill bowl={bowl} cart={cart} locked={thinking} onCart={setCart} onOrder={ordered} />
 
       {dialog === "profile" && <ProfileDialog profile={profile} onClose={() => setDialog(null)}
         onSaved={(saved) => { setProfile(saved); refreshCart(); }} />}

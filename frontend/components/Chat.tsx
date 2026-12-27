@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { bowlFor, colours, picture } from "@/lib/bowls";
 import { rupees } from "@/lib/api";
 import type { Message, Profile } from "@/lib/types";
 import { speak, stopSpeaking, useListening } from "@/lib/voice";
@@ -55,8 +56,8 @@ export function Chat({ profile, messages, thinking, returning, onSend }: {
       }}>
         {messages.length === 0 && (
           <div className="hello">
-            <h1>What are you hungry for?</h1>
-            <p>Say it your way, in English or Hinglish. I’ll check every dish against your rules and show you the bill first.</p>
+            <h1>Khana khaya?</h1>
+            <p>Say what you feel like, in English or Hinglish. I’ll check every dish against your rules and show you the bill first.</p>
             <div className="ideas">
               {ideas(profile, new Date().getHours(), returning).map((idea) => <button key={idea} onClick={() => send(idea)}>{idea}</button>)}
             </div>
@@ -75,13 +76,16 @@ export function Chat({ profile, messages, thinking, returning, onSend }: {
             )}
             {message.text && <p className={message.failed ? "bubble failed" : "bubble"}>{message.text.replaceAll("**", "").trim()}</p>}
             {message.preview && message === last && !thinking && (
-              <div className="ask">
-                <button className="primary" onClick={() => send("Yes, place the order")}>Yes, order for {rupees(message.preview.cart.total)}</button>
+              <div className="ask" style={colours(bowlFor(message.preview.cart.items.at(-1)?.name ?? ""))}>
+                <img src={picture(bowlFor(message.preview.cart.items.at(-1)?.name ?? ""))} alt="" />
+                <p><b>{message.preview.cart.items.map((i) => `${i.quantity > 1 ? `${i.quantity} × ` : ""}${i.name}`).join(", ")}</b>
+                  {message.preview.cart.restaurant_name}, about {message.preview.cart.eta_minutes} min</p>
+                <button className="pill" onClick={() => send("Yes, place the order")}>Yes, order for {rupees(message.preview.cart.total)}</button>
                 <button className="plain" onClick={() => send("Make it two")}>Make it two</button>
                 <button className="plain" onClick={() => send("Swap it for something less spicy")}>Less spicy</button>
               </div>
             )}
-            {message.order && <OrderCard key={message.order.id} order={message.order} />}
+            {message.order && <OrderCard key={message.order.id} order={message.order} avoiding={profile.allergens} />}
           </div>
         ))}
         {thinking && !(last?.role === "assistant" && last.text) && (

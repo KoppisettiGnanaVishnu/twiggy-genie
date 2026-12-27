@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { api, errorText, rupees, words } from "@/lib/api";
-import type { Cart, Dish, Menu, SearchResult } from "@/lib/types";
+import { bowlFor, colours, picture } from "@/lib/bowls";
+import type { Cart, Dish, Menu, Restaurant, SearchResult } from "@/lib/types";
 import { Spice, VegMark } from "./bits";
 
 const CUISINES = ["Biryani", "Chinese", "Desserts", "Healthy", "North Indian", "Seafood", "South Indian", "Street Food"];
@@ -41,27 +42,33 @@ export function Browse({ profileKey, onCart }: { profileKey: string; onCart: (ca
     setAdding("");
   }
 
-  const row = (dish: Dish) => (
-    <li key={dish.id} className={dish.can_order === false ? "dish off" : "dish"}>
-      <VegMark type={dish.veg_type} />
-      <div>
-        <strong>{dish.name}</strong>
-        <small>★ {dish.rating} · {dish.eta_minutes} min <Spice level={dish.spice_level} /></small>
-        {dish.why_not?.length
-          ? <small className="why">Not for you: {words(dish.why_not.join(", "))}</small>
-          : dish.allergens.length > 0 && <small>Contains {dish.allergens.map(words).join(", ")}</small>}
-      </div>
-      <b>{rupees(dish.price)}</b>
-      <button className="add" disabled={dish.can_order === false || adding === dish.id} onClick={() => add(dish)}
-        aria-label={`Add ${dish.name}`}>{adding === dish.id ? "…" : "Add"}</button>
-    </li>
-  );
+  const tile = (dish: Dish, place?: Restaurant) => {
+    const off = dish.can_order === false;
+    return (
+      <li key={dish.id} className={off ? "tile dish off" : "tile dish"} style={colours(bowlFor(dish.name))}>
+        <img src={picture(bowlFor(dish.name))} alt="" loading="lazy" />
+        <div className="marks"><VegMark type={dish.veg_type} /><Spice level={dish.spice_level} /></div>
+        <div className="label">
+          <div>
+            <b>{dish.name}</b>
+            {place && <button className="place" onClick={() => open(place.id)}>{place.name}</button>}
+            <small>★ {dish.rating}, {dish.eta_minutes} min</small>
+            {off ? <small>Not for you: {words(dish.why_not?.join(", ") ?? "")}</small>
+              : dish.allergens.length > 0 && <small>Contains {dish.allergens.map(words).join(", ")}</small>}
+          </div>
+          <button className="pill add" disabled={off || adding === dish.id} onClick={() => add(dish)}
+            aria-label={`Add ${dish.name}, ${rupees(dish.price)}`}>{adding === dish.id ? "Adding…" : rupees(dish.price)}</button>
+        </div>
+      </li>
+    );
+  };
   const select = (name: keyof typeof NO_FILTERS, label: string, options: [string, string][]) => (
     <select aria-label={label} value={filters[name]} onChange={(e) => setFilters({ ...filters, [name]: e.target.value })}>
       {options.map(([value, text]) => <option key={value} value={value}>{text}</option>)}
     </select>
   );
 
+  const removed = Object.values(found?.dishes_removed ?? {}).reduce((sum, n) => sum + n, 0);
   return (
     <section className="browse" aria-label="Browse menus">
       {menu ? (
@@ -71,8 +78,8 @@ export function Browse({ profileKey, onCart }: { profileKey: string; onCart: (ca
           <p className="quiet">{menu.restaurant.cuisine} · ★ {menu.restaurant.rating} · {menu.restaurant.distance_km} km away</p>
           {menu.note && <p className="warning">{menu.note}</p>}
           {problem && <p className="problem" role="alert">{problem}</p>}
-          <ul className="dishes">
-            {[...menu.dishes].sort((a, b) => Number(b.can_order) - Number(a.can_order)).map(row)}
+          <ul className="wall">
+            {[...menu.dishes].sort((a, b) => Number(b.can_order) - Number(a.can_order)).map((dish) => tile(dish))}
           </ul>
         </>
       ) : (
@@ -89,16 +96,11 @@ export function Browse({ profileKey, onCart }: { profileKey: string; onCart: (ca
           {problem && <p className="problem" role="alert">{problem}</p>}
           {!found && !problem && <p className="quiet" role="status">Finding food near you…</p>}
           {found?.note && <p className="warning">{found.note}</p>}
-          {found?.restaurants.map((place) => (
-            <article key={place.id} className="place">
-              <header>
-                <h3>{place.name}</h3>
-                <p>{place.cuisine} · ★ {place.rating} · {place.distance_km} km</p>
-                <button className="plain" onClick={() => open(place.id)}>Full menu</button>
-              </header>
-              <ul className="dishes">{place.dishes.slice(0, 3).map(row)}</ul>
-            </article>
-          ))}
+          {found && removed > 0 && (
+            <p className="checked"><b>{found.dishes_checked.toLocaleString("en-IN")} dishes checked.</b> Left out for you: {
+              Object.entries(found.dishes_removed).filter(([, n]) => n > 0).map(([why, n]) => `${n} ${words(why).replace(/^contains /, "with ").replace(/^is an? /, "").replace(/ dish$/, "")}`).join(", ")}.</p>
+          )}
+          {found && <ul className="wall">{found.restaurants.flatMap((place) => place.dishes.slice(0, 2).map((dish) => tile(dish, place)))}</ul>}
         </>
       )}
     </section>

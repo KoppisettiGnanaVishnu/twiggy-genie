@@ -38,7 +38,7 @@ export function ProfileDialog({ profile, onSaved, onClose }: {
         <p className="quiet">{profile.email ?? "Guest"}. Genie and every connected assistant follow these.</p>
         <ProfileFields value={value} onChange={setValue} />
         {problem && <p className="problem" role="alert">{problem}</p>}
-        <button className="primary" disabled={busy}>{busy ? "Saving…" : "Save changes"}</button>
+        <button className="pill" disabled={busy}>{busy ? "Saving…" : "Save changes"}</button>
       </form>
     </Dialog>
   );
@@ -91,7 +91,7 @@ export function ConnectDialog({ onClose }: { onClose: () => void }) {
   return (
     <Dialog title="Order from your own AI assistant" onClose={onClose}>
       <p>Twiggy speaks MCP, so Claude, Cursor and others can order for you with the same food rules and the same cart.</p>
-      <div className="tabs" role="group" aria-label="Assistant">
+      <div className="chips" role="group" aria-label="Assistant">
         {([["cursor", "Cursor"], ["claude", "Claude Desktop"], ["inspector", "MCP Inspector"]] as const).map(([id, label]) => (
           <button key={id} aria-pressed={app === id} onClick={() => setApp(id)}>{label}</button>
         ))}
@@ -101,8 +101,8 @@ export function ConnectDialog({ onClose }: { onClose: () => void }) {
       {token && <p className="warning">This token can order as you. Keep it private, because it isn’t shown again.</p>}
       {problem && <p className="problem" role="alert">{problem}</p>}
       <div className="row">
-        {!token && <button className="primary" onClick={create}>Create my token</button>}
-        <button className={token ? "primary" : "plain"} onClick={copy}>{copied ? "Copied" : "Copy"}</button>
+        {!token && <button className="pill" onClick={create}>Create my token</button>}
+        <button className={token ? "pill" : "plain"} onClick={copy}>{copied ? "Copied" : "Copy"}</button>
       </div>
     </Dialog>
   );

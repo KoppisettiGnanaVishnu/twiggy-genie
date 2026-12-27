@@ -42,6 +42,12 @@ For an MCP token, use **Connect AI** on the website, or see [Get a test token](#
 | Bonus | Suggestions by time of day | Done. Weather is not included |
 | Bonus | Group orders | Not built |
 
+## The design
+
+The colour comes from the food. Every kind of dish has its own bowl and its own colour, and the page takes the colour of whatever you're about to eat. A dish you can't eat loses its colour and says why.
+
+The 31 bowls in `frontend/public/bowls` are 3D renders made for this project in Blender, so there are no stock photos. They show the kind of dish, not a restaurant's own plate. `frontend/lib/bowls.ts` matches all 46 dish types to a bowl and a colour.
+
 ## Set up the database
 
 You need Python 3.10 or newer and a Postgres database (the free Neon plan is enough).

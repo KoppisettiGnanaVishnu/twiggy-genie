@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { api, ApiError, errorText, rupees, stream } from "@/lib/api";
+import { api, ApiError, errorText, rupees, stream, words } from "@/lib/api";
+import { bowlFor, colours, picture } from "@/lib/bowls";
 import type { Order, Status } from "@/lib/types";
 
 const STAGES: [Status, string][] = [
@@ -19,7 +20,7 @@ const NEWS: Record<Status, string> = {
 export const isActive = (order: Order) => order.status !== "DELIVERED" && order.status !== "CANCELLED";
 
 /** An order that updates itself. The server pushes each new status. */
-export function OrderCard({ order: first }: { order: Order }) {
+export function OrderCard({ order: first, avoiding }: { order: Order; avoiding?: string[] }) {
   const [order, setOrder] = useState(first);
   const [problem, setProblem] = useState("");
   const [cancelling, setCancelling] = useState(false);
@@ -57,8 +58,10 @@ export function OrderCard({ order: first }: { order: Order }) {
   }
 
   const reached = STAGES.findIndex(([status]) => status === order.status);
+  const bowl = bowlFor(order.items[0]?.name ?? "");
   return (
-    <article className={`order ${order.status.toLowerCase()}`}>
+    <article className={`order ${order.status.toLowerCase()}`} style={colours(bowl)}>
+      <img src={picture(bowl)} alt="" />
       <header>
         <strong aria-live="polite">{NEWS[order.status]}</strong>
         <span>{order.id}</span>
@@ -75,6 +78,9 @@ export function OrderCard({ order: first }: { order: Order }) {
         {order.items.map((i) => `${i.quantity} × ${i.name}`).join(", ")} from {order.restaurant_name}
         <br />{rupees(order.total)}, to {order.address}
       </p>
+      {avoiding && order.status !== "CANCELLED" && (
+        <p className="note">Garam garam kha lena.{avoiding.length > 0 && ` No ${avoiding.map(words).join(", no ")}, I checked twice.`}<b>Maa</b></p>
+      )}
       {order.can_cancel && (
         <button className="plain" onClick={cancel} disabled={cancelling}>{cancelling ? "Cancelling…" : "Cancel order"}</button>
       )}

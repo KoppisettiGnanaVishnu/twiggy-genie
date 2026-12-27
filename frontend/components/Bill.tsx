@@ -3,11 +3,13 @@
 import { useEffect, useState } from "react";
 import { api, errorText, rupees, words } from "@/lib/api";
 import type { Cart, Order, PlaceResult, Preview } from "@/lib/types";
+import type { Bowl } from "@/lib/bowls";
 import { Spice, VegMark } from "./bits";
+import { Field } from "./Field";
 
 /** The live cart, drawn as a restaurant bill. It can also check out without the AI. */
-export function Bill({ cart, locked, onCart, onOrder }: {
-  cart: Cart | null; locked: boolean; onCart: (cart: Cart) => void; onOrder: (order: Order) => void;
+export function Bill({ bowl, cart, locked, onCart, onOrder }: {
+  bowl: Bowl; cart: Cart | null; locked: boolean; onCart: (cart: Cart) => void; onOrder: (order: Order) => void;
 }) {
   const [preview, setPreview] = useState<Preview | null>(null);
   const [secondId, setSecondId] = useState<string | null>(null);
@@ -39,16 +41,17 @@ export function Bill({ cart, locked, onCart, onOrder }: {
   });
 
   const off = busy || locked;
-  if (!cart) return <aside className="bill"><h2>Your bill</h2><p className="quiet">Loading…</p></aside>;
+  if (!cart) return <aside className="bill"><div className="table"><Field bowl={bowl} /></div></aside>;
   return (
     <aside className="bill" aria-label="Your cart">
+      <div className="table"><Field bowl={bowl} />
       <div className="paper">
         <header>
-          <h2>{cart.restaurant_name ?? "Your bill"}</h2>
+          <h2>{cart.restaurant_name ?? "Your bowl"}</h2>
           {cart.eta_minutes !== null && <p>Arrives in about {cart.eta_minutes} minutes</p>}
         </header>
         {cart.items.length === 0 ? (
-          <p className="quiet">Nothing here yet. Tell Genie what you feel like, or browse the menus.</p>
+          <p>Nothing in it yet. Tell Genie what you feel like, or pick from the menus.</p>
         ) : (
           <>
             <ul>
@@ -78,27 +81,27 @@ export function Bill({ cart, locked, onCart, onOrder }: {
           <p className="stamp">Kept out: {cart.avoiding.map(words).join(", ")}</p>
         )}
         {cart.problems.map((text) => <p key={text} className="problem">{text}</p>)}
-        {preview && (
-          <div className="confirm">
-            <p>Deliver to <b>{preview.address}</b></p>
-            {preview.warnings?.map((text) => <p key={text} className="warning">{text}</p>)}
-            {secondId && <p className="warning"><b>Nothing is ordered yet.</b> This is above ₹2,000, so please confirm once more.</p>}
-          </div>
-        )}
         {problem && <p className="problem" role="alert">{problem}</p>}
         {cart.items.length > 0 && (
           <div className="actions">
+            {preview && (
+              <div className="confirm">
+                <p>Deliver to <b>{preview.address}</b></p>
+                {preview.warnings?.map((text) => <p key={text} className="warning">{text}</p>)}
+                {secondId && <p className="warning"><b>Nothing is ordered yet.</b> This is above ₹2,000, so please confirm once more.</p>}
+              </div>
+            )}
             {preview ? (
-              <button className="primary" disabled={off} onClick={place}>
+              <button className="pill" disabled={off} onClick={place}>
                 {secondId ? `Yes, order for ${rupees(cart.total)}` : `Place order, ${rupees(cart.total)}`}
               </button>
             ) : (
-              <button className="primary" disabled={off || cart.problems.length > 0} onClick={review}>Review order</button>
+              <button className="pill" disabled={off || cart.problems.length > 0} onClick={review}>Review order</button>
             )}
             <button className="plain" disabled={off} onClick={empty}>Empty cart</button>
           </div>
         )}
-      </div>
+      </div></div>
     </aside>
   );
 }
