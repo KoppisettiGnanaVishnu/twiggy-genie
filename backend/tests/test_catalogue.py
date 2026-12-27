@@ -3,7 +3,7 @@ import pytest
 import db
 import seed
 from core import catalogue
-from core.catalogue import SearchFilters
+from core.catalogue import ListFilters, SearchFilters
 from core.safety import unsafe_reasons
 from core.users import create_eval_user
 
@@ -191,3 +191,38 @@ def test_search_over_http(client, new_user):
     assert 1 <= len(response.json()["restaurants"]) <= 2
     assert client.get("/api/restaurants", headers=headers, params={"limit": 999}).status_code == 422
     assert client.get("/api/restaurants").status_code == 401
+
+
+def test_the_full_list_reaches_every_dish_in_the_dataset(conn):
+    user = create_eval_user(conn, {"diet": "veg", "allergens": ["peanut"], "city": "Bengaluru"})
+    seen, page = {}, 1
+    while True:
+        result = catalogue.list_dishes(conn, user, ListFilters(page=page, page_size=60))
+        seen |= {d.id: d for d in result.dishes}
+        if page == result.pages:
+            break
+        page += 1
+    assert set(seen) == set(DISHES) and result.total == len(DISHES)
+    # Whatever is marked as orderable is safe, open and in the user's city. Nothing else is.
+    for dish in seen.values():
+        home = RESTAURANTS[dish.restaurant_id]
+        fine = (
+            dish.veg_type == "veg" and "peanut" not in dish.allergens
+            and home["city"] == "Bengaluru" and home["is_open"]
+        )
+        assert dish.can_order is fine and bool(dish.why_not) is not fine
+
+
+def test_filters_of_the_full_list(conn):
+    user = create_eval_user(conn, {"diet": "nonveg", "allergens": [], "city": "Pune"})
+
+    def run(**filters):
+        return catalogue.list_dishes(conn, user, ListFilters(page_size=60, **filters))
+
+    assert all("Biryani" in d.name or "Biryani" in d.restaurant_name for d in run(query="biryani").dishes)
+    assert all("Biryani" in d.name for d in run(query="biryani").dishes)  # no desserts of "Biryani Express"
+    assert all(d.city == "Delhi" and not d.can_order for d in run(city="Delhi").dishes)
+    mine = run(only_mine=True, max_price=200, sort_by="price")
+    assert mine.total == mine.can_order > 0
+    prices = [d.price for d in mine.dishes]
+    assert prices == sorted(prices) and prices[-1] <= 200

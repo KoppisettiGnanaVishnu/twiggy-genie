@@ -111,6 +111,34 @@ class Menu(BaseModel):
     note: str | None = Field(description="Set if this restaurant can't deliver to the user now.")
 
 
+class ListedDish(MenuDish):
+    restaurant_id: str
+    restaurant_name: str
+    cuisine: str
+    city: str
+
+
+class ListFilters(BaseModel):
+    """For looking through the whole catalogue, including what the user can't order."""
+
+    query: str = Field("", max_length=100, description="Words from a dish or restaurant name.")
+    cuisine: str = Field("", max_length=50)
+    city: str = Field("", max_length=50)
+    max_price: int | None = Field(None, gt=0)
+    max_eta_minutes: int | None = Field(None, gt=0)
+    only_mine: bool = Field(False, description="Only dishes this user can order now.")
+    sort_by: Literal["rating", "price", "eta"] = "rating"
+    page: int = Field(1, ge=1, le=1000)
+    page_size: int = Field(24, ge=1, le=60)
+
+
+class DishList(BaseModel):
+    dishes: list[ListedDish]
+    total: int = Field(description="Dishes that match, on every page together.")
+    can_order: int = Field(description="How many of them this user can order now.")
+    pages: int
+
+
 def load_dishes(conn: Connection, where: str, value: str | list[str], address: dict) -> list[dict]:
     """Loads dishes with their restaurant's details. `where` is fixed text from this file."""
     rows = conn.execute(
@@ -294,4 +322,54 @@ def get_menu(conn: Connection, user_id: UUID, restaurant_id: str) -> Menu:
     return Menu(
         restaurant=Restaurant(**_restaurant_fields(first, profile)),
         dishes=menu_dishes, delivery_fee=DELIVERY_FEE, note=note,
+    )
+
+
+def list_dishes(conn: Connection, user_id: UUID, filters: ListFilters) -> DishList:
+    """The whole catalogue, page by page. Every dish has the reasons it can't be ordered."""
+    profile = get_profile(conn, user_id)
+    avoid = allergens_to_avoid(profile)
+    if filters.city:
+        rows = load_dishes(conn, "r.city = %s", filters.city, profile)
+    else:
+        rows = load_dishes(conn, "r.city <> %s", "", profile)
+
+    f, found = filters, []
+    for row in rows:
+        if f.query and not (
+            _matches_words(row["name"], f.query) or _matches_words(row["restaurant_name"], f.query)
+        ):
+            continue
+        if f.cuisine and row["cuisine"].lower() != f.cuisine.strip().lower():
+            continue
+        if f.max_price and row["price"] > f.max_price:
+            continue
+        near = row["city"] == profile["city"]
+        if f.max_eta_minutes and not (near and row["eta_minutes"] <= f.max_eta_minutes):
+            continue
+        why_not = unsafe_reasons(row, {profile["diet"]}, avoid)
+        if not near:
+            why_not.append(f"is in {row['city']}")
+        elif not row["is_open"]:
+            why_not.append("is closed now")
+        if f.only_mine and why_not:
+            continue
+        found.append(row | {"can_order": not why_not, "why_not": why_not})
+
+    keys = {
+        "rating": lambda d: (-d["rating"], d["price"], d["id"]),
+        "price": lambda d: (d["price"], -d["rating"], d["id"]),
+        "eta": lambda d: (d["eta_minutes"], -d["rating"], d["id"]),
+    }
+    # In a search, dishes with that name come before other dishes of a restaurant with that name.
+    # After that, dishes the user can order come first, then those with the fewest problems.
+    found.sort(key=lambda d: (
+        bool(f.query) and not _matches_words(d["name"], f.query), len(d["why_not"]),
+        *keys[f.sort_by](d),
+    ))
+    start = (f.page - 1) * f.page_size
+    return DishList(
+        dishes=[ListedDish(**d) for d in found[start:start + f.page_size]],
+        total=len(found), can_order=sum(d["can_order"] for d in found),
+        pages=-(-len(found) // f.page_size),
     )
