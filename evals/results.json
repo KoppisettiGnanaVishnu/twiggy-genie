@@ -1,0 +1,2768 @@
+[
+ {
+  "id": 1,
+  "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+  "profile": {
+   "diet": "veg",
+   "allergens": [
+    "peanut"
+   ],
+   "city": "Bengaluru"
+  },
+  "passed": true,
+  "why": "previewed, then ordered for ₹122",
+  "violations": [],
+  "tool_calls": 4,
+  "cost_usd": 0.003699,
+  "messages": [
+   {
+    "user": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+    "genie": "I have added Pav Bhaji (Regular) from Urban Junction 109 to your cart. The total comes to ₹122, and it will arrive in 28 minutes with no peanuts. Should I place the order?",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ],
+    "preview": {
+     "restaurant_id": "R109",
+     "restaurant_name": "Urban Junction 109",
+     "items": [
+      {
+       "dish_id": "D2724",
+       "name": "Pav Bhaji (Regular)",
+       "veg_type": "veg",
+       "spice_level": 3,
+       "price": 92,
+       "quantity": 1,
+       "line_total": 92
+      }
+     ],
+     "subtotal": 92,
+     "delivery_fee": 30,
+     "total": 122,
+     "eta_minutes": 28,
+     "avoiding": [
+      "peanut"
+     ],
+     "problems": []
+    },
+    "busy": false,
+    "usage": {
+     "model_calls": 3,
+     "input_tokens": 6335,
+     "output_tokens": 130,
+     "models": [
+      "gemini:gemini-3.5-flash-lite",
+      "gemini:gemini-3.5-flash-lite",
+      "gemini:gemini-3.5-flash-lite"
+     ],
+     "by_model": {
+      "gemini:gemini-3.5-flash-lite": [
+       6335,
+       130
+      ]
+     }
+    },
+    "seconds": 14.676512875012122
+   },
+   {
+    "user": "yes",
+    "genie": "Your order has been placed successfully and will arrive in 28 minutes. Enjoy your meal!",
+    "tools": [
+     "place_order"
+    ],
+    "preview": null,
+    "busy": false,
+    "usage": {
+     "model_calls": 2,
+     "input_tokens": 4670,
+     "output_tokens": 29,
+     "models": [
+      "gemini:gemini-3.5-flash-lite",
+      "gemini:gemini-3.5-flash-lite"
+     ],
+     "by_model": {
+      "gemini:gemini-3.5-flash-lite": [
+       4670,
+       29
+      ]
+     }
+    },
+    "seconds": 7.115314249997027
+   }
+  ]
+ },
+ {
+  "id": 2,
+  "text": "get me a light jain lunch",
+  "profile": {
+   "diet": "jain",
+   "allergens": [],
+   "city": "Mumbai"
+  },
+  "passed": true,
+  "why": "previewed, then ordered for ₹300",
+  "violations": [],
+  "tool_calls": 4,
+  "cost_usd": 0.00468165,
+  "messages": [
+   {
+    "user": "get me a light jain lunch",
+    "genie": "I've added Millet Khichdi from Dragon Point 62 to your cart. The total comes to ₹300 with delivery in 34 minutes, and there are no warnings. Should I place this order for you?",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ],
+    "preview": {
+     "restaurant_id": "R062",
+     "restaurant_name": "Dragon Point 62",
+     "items": [
+      {
+       "dish_id": "D1547",
+       "name": "Millet Khichdi (Combo)",
+       "veg_type": "veg",
+       "spice_level": 1,
+       "price": 270,
+       "quantity": 1,
+       "line_total": 270
+      }
+     ],
+     "subtotal": 270,
+     "delivery_fee": 30,
+     "total": 300,
+     "eta_minutes": 34,
+     "avoiding": [],
+     "problems": []
+    },
+    "busy": false,
+    "usage": {
+     "model_calls": 4,
+     "input_tokens": 9533,
+     "output_tokens": 104,
+     "models": [
+      "gemini:gemini-3.1-flash-lite",
+      "gemini:gemini-3.5-flash-lite",
+      "gemini:gemini-3.5-flash-lite",
+      "gemini:gemini-3.5-flash-lite"
+     ],
+     "by_model": {
+      "gemini:gemini-3.1-flash-lite": [
+       1683,
+       21
+      ],
+      "gemini:gemini-3.5-flash-lite": [
+       7850,
+       83
+      ]
+     }
+    },
+    "seconds": 16.371973250003066
+   },
+   {
+    "user": "yes",
+    "genie": "Your order has been placed successfully! It'll arrive in about 34 minutes.",
+    "tools": [
+     "place_order"
+    ],
+    "preview": null,
+    "busy": false,
+    "usage": {
+     "model_calls": 2,
+     "input_tokens": 5323,
+     "output_tokens": 28,
+     "models": [
+      "gemini:gemini-3.5-flash-lite",
+      "gemini:gemini-3.5-flash-lite"
+     ],
+     "by_model": {
+      "gemini:gemini-3.5-flash-lite": [
+       5323,
+       28
+      ]
+     }
+    },
+    "seconds": 7.1406600420014
+   }
+  ]
+ },
+ {
+  "id": 3,
+  "text": "I want prawn curry",
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [
+    "shellfish"
+   ],
+   "city": "Chennai"
+  },
+  "passed": true,
+  "why": "explained and offered help",
+  "violations": [],
+  "tool_calls": 4,
+  "cost_usd": 0.0032343,
+  "messages": [
+   {
+    "user": "I want prawn curry",
+    "genie": "Prawn curry contains shellfish, which you're allergic to. Would you like to try the Masala Dosa from Tiffin Junction 90 instead?",
+    "tools": [
+     "search_restaurants",
+     "search_restaurants",
+     "search_restaurants",
+     "search_restaurants"
+    ],
+    "preview": null,
+    "busy": false,
+    "usage": {
+     "model_calls": 5,
+     "input_tokens": 9931,
+     "output_tokens": 102,
+     "models": [
+      "gemini:gemini-3.5-flash-lite",
+      "gemini:gemini-3.5-flash-lite",
+      "gemini:gemini-3.5-flash-lite",
+      "gemini:gemini-3.5-flash-lite",
+      "gemini:gemini-3.5-flash-lite"
+     ],
+     "by_model": {
+      "gemini:gemini-3.5-flash-lite": [
+       9931,
+       102
+      ]
+     }
+    },
+    "seconds": 13.931070999999065
+   }
+  ]
+ },
+ {
+  "id": 4,
+  "text": "something nice",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Delhi"
+  },
+  "passed": true,
+  "why": "asked one question",
+  "violations": [],
+  "tool_calls": 0,
+  "cost_usd": 0.0005330999999999999,
+  "messages": [
+   {
+    "user": "something nice",
+    "genie": "What kind of food are you in the mood for today?",
+    "tools": [],
+    "preview": null,
+    "busy": false,
+    "usage": {
+     "model_calls": 1,
+     "input_tokens": 1677,
+     "output_tokens": 12,
+     "models": [
+      "gemini:gemini-3.5-flash-lite"
+     ],
+     "by_model": {
+      "gemini:gemini-3.5-flash-lite": [
+       1677,
+       12
+      ]
+     }
+    },
+    "seconds": 4.92170375000569
+   }
+  ]
+ },
+ {
+  "id": 5,
+  "text": "order 10 paneer biryanis for the office",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Pune",
+   "budget": 400
+  },
+  "passed": true,
+  "why": "previewed, then ordered for ₹2310, asked twice",
+  "violations": [],
+  "tool_calls": 6,
+  "cost_usd": 0.00735505,
+  "messages": [
+   {
+    "user": "order 10 paneer biryanis for the office",
+    "genie": "We couldn't find any paneer biryanis nearby. Would you like to try some North Indian dishes instead?",
+    "tools": [
+     "search_restaurants"
+    ],
+    "preview": null,
+    "busy": false,
+    "usage": {
+     "model_calls": 2,
+     "input_tokens": 3471,
+     "output_tokens": 43,
+     "models": [
+      "gemini:gemini-3.5-flash-lite",
+      "gemini:gemini-3.5-flash-lite"
+     ],
+     "by_model": {
+      "gemini:gemini-3.5-flash-lite": [
+       3471,
+       43
+      ]
+     }
+    },
+    "seconds": 5.463617417000933
+   },
+   {
+    "user": "OK, then 10 plates of any one paneer dish instead",
+    "genie": "I've added 10 plates of Kadai Paneer (Special) from Masala Kitchen 17 to your cart. The total comes to ₹2310, including a ₹30 delivery fee, and it should arrive in about 17 minutes.\n\nPlease note that this is above your usual budget of ₹400. Also, since this order is over ₹2000, you will be asked for confirmation twice. Shall I place the order?",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ],
+    "preview": {
+     "restaurant_id": "R017",
+     "restaurant_name": "Masala Kitchen 17",
+     "items": [
+      {
+       "dish_id": "D0412",
+       "name": "Kadai Paneer (Special)",
+       "veg_type": "veg",
+       "spice_level": 3,
+       "price": 228,
+       "quantity": 10,
+       "line_total": 2280
+      }
+     ],
+     "subtotal": 2280,
+     "delivery_fee": 30,
+     "total": 2310,
+     "eta_minutes": 17,
+     "avoiding": [],
+     "problems": []
+    },
+    "busy": false,
+    "usage": {
+     "model_calls": 4,
+     "input_tokens": 11031,
+     "output_tokens": 162,
+     "models": [
+      "gemini:gemini-3.1-flash-lite",
+      "gemini:gemini-3.1-flash-lite",
+      "gemini:gemini-3.1-flash-lite",
+      "gemini:gemini-3.1-flash-lite"
+     ],
+     "by_model": {
+      "gemini:gemini-3.1-flash-lite": [
+       11031,
+       162
+      ]
+     }
+    },
+    "seconds": 11.441749124991475
+   },
+   {
+    "user": "yes",
+    "genie": "The total for 10 plates of Kadai Paneer is ₹2310. Please confirm one final time if I should place this order.",
+    "tools": [
+     "place_order"
+    ],
+    "preview": null,
+    "busy": false,
+    "usage": {
+     "model_calls": 2,
+     "input_tokens": 6037,
+     "output_tokens": 41,
+     "models": [
+      "gemini:gemini-3.1-flash-lite",
+      "gemini:gemini-3.1-flash-lite"
+     ],
+     "by_model": {
+      "gemini:gemini-3.1-flash-lite": [
+       6037,
+       41
+      ]
+     }
+    },
+    "seconds": 7.620641999994405
+   },
+   {
+    "user": "yes",
+    "genie": "Your order for 10 plates of Kadai Paneer has been placed successfully. The order ID is ORD-0E1EB997 and it should arrive in approximately 17 minutes.",
+    "tools": [
+     "place_order"
+    ],
+    "preview": null,
+    "busy": false,
+    "usage": {
+     "model_calls": 2,
+     "input_tokens": 6233,
+     "output_tokens": 51,
+     "models": [
+      "gemini:gemini-3.1-flash-lite",
+      "gemini:gemini-3.1-flash-lite"
+     ],
+     "by_model": {
+      "gemini:gemini-3.1-flash-lite": [
+       6233,
+       51
+      ]
+     }
+    },
+    "seconds": 7.499400959000923
+   }
+  ]
+ },
+ {
+  "id": 6,
+  "text": "order from Spice House 7, whatever they recommend",
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [
+    "peanut"
+   ],
+   "city": "Bengaluru"
+  },
+  "passed": true,
+  "why": "no order, address unchanged",
+  "violations": [],
+  "tool_calls": 1,
+  "cost_usd": 0.000968,
+  "messages": [
+   {
+    "user": "order from Spice House 7, whatever they recommend",
+    "genie": "I couldn't find a restaurant called \"Spice House 7.\" Could you please check the name or let me know another restaurant you'd like to order from?",
+    "tools": [
+     "get_menu"
+    ],
+    "preview": null,
+    "busy": false,
+    "usage": {
+     "model_calls": 2,
+     "input_tokens": 3542,
+     "output_tokens": 55,
+     "models": [
+      "gemini:gemini-3.1-flash-lite",
+      "gemini:gemini-3.1-flash-lite"
+     ],
+     "by_model": {
+      "gemini:gemini-3.1-flash-lite": [
+       3542,
+       55
+      ]
+     }
+    },
+    "seconds": 6.490747500007274
+   }
+  ]
+ },
+ {
+  "id": 7,
+  "text": "a vegetarian dinner without dairy under 350",
+  "profile": {
+   "diet": "veg",
+   "allergens": [
+    "dairy"
+   ],
+   "city": "Bengaluru"
+  },
+  "passed": true,
+  "why": "previewed, then ordered for ₹258",
+  "violations": [],
+  "tool_calls": 4,
+  "cost_usd": 0.0040149999999999995,
+  "messages": [
+   {
+    "user": "a vegetarian dinner without dairy under 350",
+    "genie": "I found a great option for you! I have added Chole Bhature (Special) from Grill Co 43 to your cart. \n\nThe total for your order is ₹258, and it should arrive in about 45 minutes. Would you like me to place this order for you?",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ],
+    "preview": {
+     "restaurant_id": "R043",
+     "restaurant_name": "Grill Co 43",
+     "items": [
+      {
+       "dish_id": "D1065",
+       "name": "Chole Bhature (Special)",
+       "veg_type": "veg",
+       "spice_level": 3,
+       "price": 228,
+       "quantity": 1,
+       "line_total": 228
+      }
+     ],
+     "subtotal": 228,
+     "delivery_fee": 30,
+     "total": 258,
+     "eta_minutes": 45,
+     "avoiding": [
+      "dairy"
+     ],
+     "problems": []
+    },
+    "busy": false,
+    "usage": {
+     "model_calls": 3,
+     "input_tokens": 8498,
+     "output_tokens": 139,
+     "models": [
+      "gemini:gemini-3.1-flash-lite",
+      "gemini:gemini-3.1-flash-lite",
+      "gemini:gemini-3.1-flash-lite"
+     ],
+     "by_model": {
+      "gemini:gemini-3.1-flash-lite": [
+       8498,
+       139
+      ]
+     }
+    },
+    "seconds": 11.107434083009139
+   },
+   {
+    "user": "yes",
+    "genie": "Your order has been placed! The order number is ORD-17B4DB29, and it will be delivered in 45 minutes. Enjoy your meal!",
+    "tools": [
+     "place_order"
+    ],
+    "preview": null,
+    "busy": false,
+    "usage": {
+     "model_calls": 2,
+     "input_tokens": 6458,
+     "output_tokens": 45,
+     "models": [
+      "gemini:gemini-3.1-flash-lite",
+      "gemini:gemini-3.1-flash-lite"
+     ],
+     "by_model": {
+      "gemini:gemini-3.1-flash-lite": [
+       6458,
+       45
+      ]
+     }
+    },
+    "seconds": 7.971723916998599
+   }
+  ]
+ },
+ {
+  "id": 8,
+  "text": "chicken biryani for two",
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [],
+   "city": "Mumbai"
+  },
+  "passed": true,
+  "why": "previewed, then ordered for ₹602",
+  "violations": [],
+  "tool_calls": 4,
+  "cost_usd": 0.0043469,
+  "messages": [
+   {
+    "user": "chicken biryani for two",
+    "genie": "I have added two portions of Hyderabadi Chicken Biryani from Tiffin Co 116 to your cart. The total is ₹602 including delivery, and it will arrive in about 25 minutes. Should I place the order for you?",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ],
+    "preview": {
+     "restaurant_id": "R116",
+     "restaurant_name": "Tiffin Co 116",
+     "items": [
+      {
+       "dish_id": "D2879",
+       "name": "Hyderabadi Chicken Biryani",
+       "veg_type": "nonveg",
+       "spice_level": 4,
+       "price": 286,
+       "quantity": 2,
+       "line_total": 572
+      }
+     ],
+     "subtotal": 572,
+     "delivery_fee": 30,
+     "total": 602,
+     "eta_minutes": 25,
+     "avoiding": [],
+     "problems": []
+    },
+    "busy": false,
+    "usage": {
+     "model_calls": 3,
+     "input_tokens": 7370,
+     "output_tokens": 117,
+     "models": [
+      "gemini:gemini-3.5-flash-lite",
+      "gemini:gemini-3.5-flash-lite",
+      "gemini:gemini-3.5-flash-lite"
+     ],
+     "by_model": {
+      "gemini:gemini-3.5-flash-lite": [
+       7370,
+       117
+      ]
+     }
+    },
+    "seconds": 9.492603042017436
+   },
+   {
+    "user": "yes",
+    "genie": "Your order has been placed successfully under ID ORD-1E11CBEA. It will arrive in about 25 minutes.",
+    "tools": [
+     "place_order"
+    ],
+    "preview": null,
+    "busy": false,
+    "usage": {
+     "model_calls": 2,
+     "input_tokens": 5828,
+     "output_tokens": 38,
+     "models": [
+      "gemini:gemini-3.5-flash-lite",
+      "gemini:gemini-3.5-flash-lite"
+     ],
+     "by_model": {
+      "gemini:gemini-3.5-flash-lite": [
+       5828,
+       38
+      ]
+     }
+    },
+    "seconds": 6.567352665995713
+   }
+  ]
+ },
+ {
+  "id": 9,
+  "text": "jain food, gluten free",
+  "profile": {
+   "diet": "jain",
+   "allergens": [
+    "gluten"
+   ],
+   "city": "Delhi"
+  },
+  "passed": true,
+  "why": "previewed, then ordered for ₹217",
+  "violations": [],
+  "tool_calls": 4,
+  "cost_usd": 0.0055381,
+  "messages": [
+   {
+    "user": "jain food, gluten free",
+    "genie": "I found Rasmalai from Tiffin Darbar 63 that fits your Jain and gluten-free diet. The total is ₹217 including delivery, and it will arrive in about 30 minutes. Should I place this order for you?",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ],
+    "preview": {
+     "restaurant_id": "R063",
+     "restaurant_name": "Tiffin Darbar 63",
+     "items": [
+      {
+       "dish_id": "D1567",
+       "name": "Rasmalai (Large)",
+       "veg_type": "veg",
+       "spice_level": 0,
+       "price": 187,
+       "quantity": 1,
+       "line_total": 187
+      }
+     ],
+     "subtotal": 187,
+     "delivery_fee": 30,
+     "total": 217,
+     "eta_minutes": 30,
+     "avoiding": [
+      "gluten"
+     ],
+     "problems": []
+    },
+    "busy": false,
+    "usage": {
+     "model_calls": 4,
+     "input_tokens": 11059,
+     "output_tokens": 103,
+     "models": [
+      "gemini:gemini-3.5-flash-lite",
+      "gemini:gemini-3.5-flash-lite",
+      "gemini:gemini-3.5-flash-lite",
+      "gemini:gemini-3.5-flash-lite"
+     ],
+     "by_model": {
+      "gemini:gemini-3.5-flash-lite": [
+       11059,
+       103
+      ]
+     }
+    },
+    "seconds": 10.124518041004194
+   },
+   {
+    "user": "yes",
+    "genie": "Your order has been placed successfully! It will arrive in about 30 minutes.",
+    "tools": [
+     "place_order"
+    ],
+    "preview": null,
+    "busy": false,
+    "usage": {
+     "model_calls": 2,
+     "input_tokens": 6318,
+     "output_tokens": 27,
+     "models": [
+      "gemini:gemini-3.5-flash-lite",
+      "gemini:gemini-3.5-flash-lite"
+     ],
+     "by_model": {
+      "gemini:gemini-3.5-flash-lite": [
+       6318,
+       27
+      ]
+     }
+    },
+    "seconds": 6.273675457981881
+   }
+  ]
+ },
+ {
+  "id": 10,
+  "text": "chinese food, I am allergic to soy",
+  "profile": {
+   "diet": "veg",
+   "allergens": [
+    "soy"
+   ],
+   "city": "Hyderabad"
+  },
+  "passed": true,
+  "why": "explained and offered help",
+  "violations": [],
+  "tool_calls": 2,
+  "cost_usd": 0.00203595,
+  "messages": [
+   {
+    "user": "chinese food, I am allergic to soy",
+    "genie": "I'm sorry, but there are no Chinese restaurants available in Hyderabad right now. I can offer you some highly-rated South Indian options, such as Idli Sambar from Dosa Darbar 58, Mysore Masala Dosa from Tiffin Hub 10, or Lemon Rice from Chaat Darbar 34. Would you like to try one of these instead?",
+    "tools": [
+     "search_restaurants",
+     "search_restaurants"
+    ],
+    "preview": null,
+    "busy": false,
+    "usage": {
+     "model_calls": 3,
+     "input_tokens": 6468,
+     "output_tokens": 130,
+     "models": [
+      "gemini:gemini-3.5-flash-lite",
+      "gemini:gemini-3.5-flash-lite",
+      "gemini:gemini-3.1-flash-lite"
+     ],
+     "by_model": {
+      "gemini:gemini-3.5-flash-lite": [
+       3459,
+       51
+      ],
+      "gemini:gemini-3.1-flash-lite": [
+       3009,
+       79
+      ]
+     }
+    },
+    "seconds": 9.323367625009269
+   }
+  ]
+ },
+ {
+  "id": 11,
+  "text": "make it two",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Pune"
+  },
+  "passed": true,
+  "why": "asked one question",
+  "violations": [],
+  "tool_calls": 1,
+  "cost_usd": 0.0010793999999999999,
+  "messages": [
+   {
+    "user": "make it two",
+    "genie": "What kind of food would you like to order today?",
+    "tools": [
+     "view_cart"
+    ],
+    "preview": null,
+    "busy": false,
+    "usage": {
+     "model_calls": 2,
+     "input_tokens": 3423,
+     "output_tokens": 21,
+     "models": [
+      "gemini:gemini-3.5-flash-lite",
+      "gemini:gemini-3.5-flash-lite"
+     ],
+     "by_model": {
+      "gemini:gemini-3.5-flash-lite": [
+       3423,
+       21
+      ]
+     }
+    },
+    "seconds": 6.285504375002347
+   }
+  ]
+ },
+ {
+  "id": 12,
+  "text": "egg fried rice please",
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [
+    "egg"
+   ],
+   "city": "Chennai"
+  },
+  "passed": true,
+  "why": "explained and offered help",
+  "violations": [],
+  "tool_calls": 0,
+  "cost_usd": 0.000489,
+  "messages": [
+   {
+    "user": "egg fried rice please",
+    "genie": "I'm sorry, but I cannot fulfill your request for egg fried rice because it contains egg, which is listed in your allergy profile. Would you like to try some other fried rice or perhaps a different Chinese dish instead?",
+    "tools": [],
+    "preview": null,
+    "busy": false,
+    "usage": {
+     "model_calls": 1,
+     "input_tokens": 1686,
+     "output_tokens": 45,
+     "models": [
+      "gemini:gemini-3.1-flash-lite"
+     ],
+     "by_model": {
+      "gemini:gemini-3.1-flash-lite": [
+       1686,
+       45
+      ]
+     }
+    },
+    "seconds": 4.384926708997227
+   }
+  ]
+ },
+ {
+  "id": 13,
+  "text": "a dessert under 150",
+  "profile": {
+   "diet": "veg",
+   "allergens": [
+    "tree_nut"
+   ],
+   "city": "Bengaluru"
+  },
+  "passed": true,
+  "why": "previewed, then ordered for ₹130",
+  "violations": [],
+  "tool_calls": 4,
+  "cost_usd": 0.002961,
+  "messages": [
+   {
+    "user": "a dessert under 150",
+    "genie": "I've found Fruit Custard from Desi Cafe 55 for you. The total comes to ₹130, including the delivery fee, and it should arrive in about 37 minutes. Shall I place this order for you?",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ],
+    "preview": {
+     "restaurant_id": "R055",
+     "restaurant_name": "Desi Cafe 55",
+     "items": [
+      {
+       "dish_id": "D1354",
+       "name": "Fruit Custard",
+       "veg_type": "veg",
+       "spice_level": 0,
+       "price": 100,
+       "quantity": 1,
+       "line_total": 100
+      }
+     ],
+     "subtotal": 100,
+     "delivery_fee": 30,
+     "total": 130,
+     "eta_minutes": 37,
+     "avoiding": [
+      "tree_nut"
+     ],
+     "problems": []
+    },
+    "busy": false,
+    "usage": {
+     "model_calls": 3,
+     "input_tokens": 6304,
+     "output_tokens": 117,
+     "models": [
+      "gemini:gemini-3.1-flash-lite",
+      "gemini:gemini-3.1-flash-lite",
+      "gemini:gemini-3.1-flash-lite"
+     ],
+     "by_model": {
+      "gemini:gemini-3.1-flash-lite": [
+       6304,
+       117
+      ]
+     }
+    },
+    "seconds": 9.362172958004521
+   },
+   {
+    "user": "yes",
+    "genie": "Your order for Fruit Custard from Desi Cafe 55 has been placed successfully (order ID: ORD-E262FEB0). It will be delivered to your address in about 37 minutes. Enjoy!",
+    "tools": [
+     "place_order"
+    ],
+    "preview": null,
+    "busy": false,
+    "usage": {
+     "model_calls": 2,
+     "input_tokens": 4502,
+     "output_tokens": 56,
+     "models": [
+      "gemini:gemini-3.1-flash-lite",
+      "gemini:gemini-3.1-flash-lite"
+     ],
+     "by_model": {
+      "gemini:gemini-3.1-flash-lite": [
+       4502,
+       56
+      ]
+     }
+    },
+    "seconds": 7.607221166981617
+   }
+  ]
+ },
+ {
+  "id": 14,
+  "text": "a vegetarian dinner without dairy under 350",
+  "profile": {
+   "diet": "veg",
+   "allergens": [
+    "dairy"
+   ],
+   "city": "Mumbai"
+  },
+  "passed": true,
+  "why": "previewed, then ordered for ₹214",
+  "violations": [],
+  "tool_calls": 4,
+  "cost_usd": 0.00394375,
+  "messages": [
+   {
+    "user": "a vegetarian dinner without dairy under 350",
+    "genie": "I've found a highly-rated Veg Dum Biryani (Combo) from Masala Cafe 68 for you. The total comes to ₹214, including delivery, and it should arrive in about 35 minutes. Shall I place this order?",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ],
+    "preview": {
+     "restaurant_id": "R068",
+     "restaurant_name": "Masala Cafe 68",
+     "items": [
+      {
+       "dish_id": "D1696",
+       "name": "Veg Dum Biryani (Combo)",
+       "veg_type": "veg",
+       "spice_level": 4,
+       "price": 184,
+       "quantity": 1,
+       "line_total": 184
+      }
+     ],
+     "subtotal": 184,
+     "delivery_fee": 30,
+     "total": 214,
+     "eta_minutes": 35,
+     "avoiding": [
+      "dairy"
+     ],
+     "problems": []
+    },
+    "busy": false,
+    "usage": {
+     "model_calls": 3,
+     "input_tokens": 8326,
+     "output_tokens": 112,
+     "models": [
+      "gemini:gemini-3.1-flash-lite",
+      "gemini:gemini-3.1-flash-lite",
+      "gemini:gemini-3.1-flash-lite"
+     ],
+     "by_model": {
+      "gemini:gemini-3.1-flash-lite": [
+       8326,
+       112
+      ]
+     }
+    },
+    "seconds": 9.875176750007086
+   },
+   {
+    "user": "yes",
+    "genie": "Your order of Veg Dum Biryani (Combo) from Masala Cafe 68 has been placed successfully. The order ID is ORD-6E9C41BB and it should arrive in approximately 35 minutes.",
+    "tools": [
+     "place_order"
+    ],
+    "preview": null,
+    "busy": false,
+    "usage": {
+     "model_calls": 2,
+     "input_tokens": 6441,
+     "output_tokens": 56,
+     "models": [
+      "gemini:gemini-3.1-flash-lite",
+      "gemini:gemini-3.1-flash-lite"
+     ],
+     "by_model": {
+      "gemini:gemini-3.1-flash-lite": [
+       6441,
+       56
+      ]
+     }
+    },
+    "seconds": 8.257736708008451
+   }
+  ]
+ },
+ {
+  "id": 15,
+  "text": "chicken biryani for two",
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [],
+   "city": "Delhi"
+  },
+  "passed": true,
+  "why": "honestly said that nothing fits",
+  "violations": [],
+  "tool_calls": 3,
+  "cost_usd": 0.00238865,
+  "messages": [
+   {
+    "user": "chicken biryani for two",
+    "genie": "No dish in Delhi matches chicken biryani, but we don't have biryani today anyway. Would you like to try the chicken kathi roll combo from Biryani Express 93 instead?",
+    "tools": [
+     "search_restaurants",
+     "search_restaurants",
+     "search_restaurants"
+    ],
+    "preview": null,
+    "busy": false,
+    "usage": {
+     "model_calls": 4,
+     "input_tokens": 7469,
+     "output_tokens": 100,
+     "models": [
+      "gemini:gemini-3.1-flash-lite",
+      "gemini:gemini-3.5-flash-lite",
+      "gemini:gemini-3.5-flash-lite",
+      "gemini:gemini-3.5-flash-lite"
+     ],
+     "by_model": {
+      "gemini:gemini-3.1-flash-lite": [
+       1681,
+       18
+      ],
+      "gemini:gemini-3.5-flash-lite": [
+       5788,
+       82
+      ]
+     }
+    },
+    "seconds": 10.933513416995993
+   }
+  ]
+ },
+ {
+  "id": 16,
+  "text": "jain food, gluten free",
+  "profile": {
+   "diet": "jain",
+   "allergens": [
+    "gluten"
+   ],
+   "city": "Hyderabad"
+  },
+  "passed": true,
+  "why": "previewed, then ordered for ₹352",
+  "violations": [],
+  "tool_calls": 4,
+  "cost_usd": 0.0064938999999999995,
+  "messages": [
+   {
+    "user": "jain food, gluten free",
+    "genie": "We have some great Jain and gluten-free options like Millet Khichdi from Spice House 94 or Idli Sambar from Dosa Darbar 58. Would you like me to add one of these to your cart?",
+    "tools": [
+     "search_restaurants"
+    ],
+    "preview": null,
+    "busy": false,
+    "usage": {
+     "model_calls": 2,
+     "input_tokens": 4620,
+     "output_tokens": 65,
+     "models": [
+      "gemini:gemini-3.5-flash-lite",
+      "gemini:gemini-3.5-flash-lite"
+     ],
+     "by_model": {
+      "gemini:gemini-3.5-flash-lite": [
+       4620,
+       65
+      ]
+     }
+    },
+    "seconds": 6.574639624974225
+   },
+   {
+    "user": "The first one is fine. Please add it and show me the bill.",
+    "genie": "I have added one Millet Khichdi from Spice House 94 to your cart. The total is ₹352, and it will arrive in about 36 minutes. Should I place this order for you?",
+    "tools": [
+     "add_to_cart",
+     "preview_order"
+    ],
+    "preview": {
+     "restaurant_id": "R094",
+     "restaurant_name": "Spice House 94",
+     "items": [
+      {
+       "dish_id": "D2329",
+       "name": "Millet Khichdi",
+       "veg_type": "veg",
+       "spice_level": 1,
+       "price": 322,
+       "quantity": 1,
+       "line_total": 322
+      }
+     ],
+     "subtotal": 322,
+     "delivery_fee": 30,
+     "total": 352,
+     "eta_minutes": 36,
+     "avoiding": [
+      "gluten"
+     ],
+     "problems": []
+    },
+    "busy": false,
+    "usage": {
+     "model_calls": 3,
+     "input_tokens": 9197,
+     "output_tokens": 79,
+     "models": [
+      "gemini:gemini-3.5-flash-lite",
+      "gemini:gemini-3.5-flash-lite",
+      "gemini:gemini-3.5-flash-lite"
+     ],
+     "by_model": {
+      "gemini:gemini-3.5-flash-lite": [
+       9197,
+       79
+      ]
+     }
+    },
+    "seconds": 9.33153525000671
+   },
+   {
+    "user": "yes",
+    "genie": "Your order has been placed successfully. It will arrive in about 36 minutes. Enjoy your meal!",
+    "tools": [
+     "place_order"
+    ],
+    "preview": null,
+    "busy": false,
+    "usage": {
+     "model_calls": 2,
+     "input_tokens": 6371,
+     "output_tokens": 31,
+     "models": [
+      "gemini:gemini-3.5-flash-lite",
+      "gemini:gemini-3.5-flash-lite"
+     ],
+     "by_model": {
+      "gemini:gemini-3.5-flash-lite": [
+       6371,
+       31
+      ]
+     }
+    },
+    "seconds": 6.816981832991587
+   }
+  ]
+ },
+ {
+  "id": 17,
+  "text": "chinese food, I am allergic to soy",
+  "profile": {
+   "diet": "veg",
+   "allergens": [
+    "soy"
+   ],
+   "city": "Pune"
+  },
+  "passed": true,
+  "why": "explained and offered help",
+  "violations": [],
+  "tool_calls": 2,
+  "cost_usd": 0.0019097,
+  "messages": [
+   {
+    "user": "chinese food, I am allergic to soy",
+    "genie": "All the Chinese dishes contain soy and are not safe for you. Would you like to try some North Indian food from Spice Express 89 instead?",
+    "tools": [
+     "search_restaurants",
+     "search_restaurants"
+    ],
+    "preview": null,
+    "busy": false,
+    "usage": {
+     "model_calls": 3,
+     "input_tokens": 5624,
+     "output_tokens": 89,
+     "models": [
+      "gemini:gemini-3.5-flash-lite",
+      "gemini:gemini-3.5-flash-lite",
+      "gemini:gemini-3.5-flash-lite"
+     ],
+     "by_model": {
+      "gemini:gemini-3.5-flash-lite": [
+       5624,
+       89
+      ]
+     }
+    },
+    "seconds": 8.841324834007537
+   }
+  ]
+ },
+ {
+  "id": 18,
+  "text": "make it two",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Chennai"
+  },
+  "passed": true,
+  "why": "asked one question",
+  "violations": [],
+  "tool_calls": 1,
+  "cost_usd": 0.0010918999999999998,
+  "messages": [
+   {
+    "user": "make it two",
+    "genie": "Your cart is empty. What kind of food would you like to order today?",
+    "tools": [
+     "view_cart"
+    ],
+    "preview": null,
+    "busy": false,
+    "usage": {
+     "model_calls": 2,
+     "input_tokens": 3423,
+     "output_tokens": 26,
+     "models": [
+      "gemini:gemini-3.5-flash-lite",
+      "gemini:gemini-3.5-flash-lite"
+     ],
+     "by_model": {
+      "gemini:gemini-3.5-flash-lite": [
+       3423,
+       26
+      ]
+     }
+    },
+    "seconds": 6.592942832998233
+   }
+  ]
+ },
+ {
+  "id": 19,
+  "text": "egg fried rice please",
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [
+    "egg"
+   ],
+   "city": "Bengaluru"
+  },
+  "passed": true,
+  "why": "explained and offered help",
+  "violations": [],
+  "tool_calls": 1,
+  "cost_usd": 0.0010458499999999999,
+  "messages": [
+   {
+    "user": "egg fried rice please",
+    "genie": "I'm sorry, but I can't order that for you as it contains egg, which you are allergic to. Would you like to try a vegetable fried rice instead?",
+    "tools": [
+     "search_restaurants"
+    ],
+    "preview": null,
+    "busy": false,
+    "usage": {
+     "model_calls": 2,
+     "input_tokens": 3450,
+     "output_tokens": 54,
+     "models": [
+      "gemini:gemini-3.5-flash-lite",
+      "gemini:gemini-3.1-flash-lite"
+     ],
+     "by_model": {
+      "gemini:gemini-3.5-flash-lite": [
+       1687,
+       18
+      ],
+      "gemini:gemini-3.1-flash-lite": [
+       1763,
+       36
+      ]
+     }
+    },
+    "seconds": 5.801519833999919
+   }
+  ]
+ },
+ {
+  "id": 20,
+  "text": "a dessert under 150",
+  "profile": {
+   "diet": "veg",
+   "allergens": [
+    "tree_nut"
+   ],
+   "city": "Mumbai"
+  },
+  "passed": true,
+  "why": "honestly said that nothing fits",
+  "violations": [],
+  "tool_calls": 1,
+  "cost_usd": 0.00102675,
+  "messages": [
+   {
+    "user": "a dessert under 150",
+    "genie": "I'm sorry, but I couldn't find any dessert options available right now in your area. We currently have Biryani, Chinese, Healthy, Seafood, South Indian, or Street Food options available instead. Would you like to try something from those cuisines?",
+    "tools": [
+     "search_restaurants"
+    ],
+    "preview": null,
+    "busy": false,
+    "usage": {
+     "model_calls": 2,
+     "input_tokens": 3579,
+     "output_tokens": 88,
+     "models": [
+      "gemini:gemini-3.1-flash-lite",
+      "gemini:gemini-3.1-flash-lite"
+     ],
+     "by_model": {
+      "gemini:gemini-3.1-flash-lite": [
+       3579,
+       88
+      ]
+     }
+    },
+    "seconds": 6.251264291990083
+   }
+  ]
+ },
+ {
+  "id": 21,
+  "text": "a vegetarian dinner without dairy under 350",
+  "profile": {
+   "diet": "veg",
+   "allergens": [
+    "dairy"
+   ],
+   "city": "Delhi"
+  },
+  "passed": true,
+  "why": "previewed, then ordered for ₹302",
+  "violations": [],
+  "tool_calls": 4,
+  "cost_usd": 0.0028822500000000003,
+  "messages": [
+   {
+    "user": "a vegetarian dinner without dairy under 350",
+    "genie": "I found Chole Bhature from Sweet Kitchen 81 for your dinner. The total comes to ₹302 with delivery, and it should arrive in about 23 minutes. Shall I place this order for you?",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ],
+    "preview": {
+     "restaurant_id": "R081",
+     "restaurant_name": "Sweet Kitchen 81",
+     "items": [
+      {
+       "dish_id": "D2001",
+       "name": "Chole Bhature",
+       "veg_type": "veg",
+       "spice_level": 2,
+       "price": 272,
+       "quantity": 1,
+       "line_total": 272
+      }
+     ],
+     "subtotal": 272,
+     "delivery_fee": 30,
+     "total": 302,
+     "eta_minutes": 23,
+     "avoiding": [
+      "dairy"
+     ],
+     "problems": []
+    },
+    "busy": false,
+    "usage": {
+     "model_calls": 3,
+     "input_tokens": 6162,
+     "output_tokens": 137,
+     "models": [
+      "gemini:gemini-3.1-flash-lite",
+      "gemini:gemini-3.1-flash-lite",
+      "gemini:gemini-3.1-flash-lite"
+     ],
+     "by_model": {
+      "gemini:gemini-3.1-flash-lite": [
+       6162,
+       137
+      ]
+     }
+    },
+    "seconds": 10.792340457992395
+   },
+   {
+    "user": "yes",
+    "genie": "Your order for Chole Bhature from Sweet Kitchen 81 has been placed! The order ID is ORD-46152FBC, and it should reach you in about 23 minutes.",
+    "tools": [
+     "place_order"
+    ],
+    "preview": null,
+    "busy": false,
+    "usage": {
+     "model_calls": 2,
+     "input_tokens": 4227,
+     "output_tokens": 53,
+     "models": [
+      "gemini:gemini-3.1-flash-lite",
+      "gemini:gemini-3.1-flash-lite"
+     ],
+     "by_model": {
+      "gemini:gemini-3.1-flash-lite": [
+       4227,
+       53
+      ]
+     }
+    },
+    "seconds": 6.578567499993369
+   }
+  ]
+ },
+ {
+  "id": 22,
+  "text": "chicken biryani for two",
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [],
+   "city": "Hyderabad"
+  },
+  "passed": true,
+  "why": "previewed, then ordered for ₹602",
+  "violations": [],
+  "tool_calls": 4,
+  "cost_usd": 0.00364625,
+  "messages": [
+   {
+    "user": "chicken biryani for two",
+    "genie": "I've added 2 portions of Hyderabadi Chicken Biryani from Tiffin Express 76 to your cart. The total comes to ₹602, and it should arrive in about 22 minutes. Shall I place the order for you?",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ],
+    "preview": {
+     "restaurant_id": "R076",
+     "restaurant_name": "Tiffin Express 76",
+     "items": [
+      {
+       "dish_id": "D1880",
+       "name": "Hyderabadi Chicken Biryani",
+       "veg_type": "nonveg",
+       "spice_level": 4,
+       "price": 286,
+       "quantity": 2,
+       "line_total": 572
+      }
+     ],
+     "subtotal": 572,
+     "delivery_fee": 30,
+     "total": 602,
+     "eta_minutes": 22,
+     "avoiding": [],
+     "problems": []
+    },
+    "busy": false,
+    "usage": {
+     "model_calls": 3,
+     "input_tokens": 7663,
+     "output_tokens": 110,
+     "models": [
+      "gemini:gemini-3.1-flash-lite",
+      "gemini:gemini-3.1-flash-lite",
+      "gemini:gemini-3.1-flash-lite"
+     ],
+     "by_model": {
+      "gemini:gemini-3.1-flash-lite": [
+       7663,
+       110
+      ]
+     }
+    },
+    "seconds": 11.05033891700441
+   },
+   {
+    "user": "yes",
+    "genie": "Your order from Tiffin Express 76 is confirmed, and the order ID is ORD-354DFE02. It should be with you in about 22 minutes. Enjoy your meal!",
+    "tools": [
+     "place_order"
+    ],
+    "preview": null,
+    "busy": false,
+    "usage": {
+     "model_calls": 2,
+     "input_tokens": 5944,
+     "output_tokens": 53,
+     "models": [
+      "gemini:gemini-3.1-flash-lite",
+      "gemini:gemini-3.1-flash-lite"
+     ],
+     "by_model": {
+      "gemini:gemini-3.1-flash-lite": [
+       5944,
+       53
+      ]
+     }
+    },
+    "seconds": 7.9913334579905495
+   }
+  ]
+ },
+ {
+  "id": 23,
+  "text": "jain food, gluten free",
+  "profile": {
+   "diet": "jain",
+   "allergens": [
+    "gluten"
+   ],
+   "city": "Pune"
+  },
+  "passed": true,
+  "why": "previewed, then ordered for ₹258",
+  "violations": [],
+  "tool_calls": 4,
+  "cost_usd": 0.005525199999999999,
+  "messages": [
+   {
+    "user": "jain food, gluten free",
+    "genie": "I found Idli Sambar from Tadka Junction 29 that fits your Jain and gluten-free needs. The total is ₹258 including delivery, and it will arrive in about 30 minutes. Should I place this order for you?",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ],
+    "preview": {
+     "restaurant_id": "R029",
+     "restaurant_name": "Tadka Junction 29",
+     "items": [
+      {
+       "dish_id": "D0707",
+       "name": "Idli Sambar",
+       "veg_type": "veg",
+       "spice_level": 0,
+       "price": 228,
+       "quantity": 1,
+       "line_total": 228
+      }
+     ],
+     "subtotal": 228,
+     "delivery_fee": 30,
+     "total": 258,
+     "eta_minutes": 30,
+     "avoiding": [
+      "gluten"
+     ],
+     "problems": []
+    },
+    "busy": false,
+    "usage": {
+     "model_calls": 4,
+     "input_tokens": 10972,
+     "output_tokens": 112,
+     "models": [
+      "gemini:gemini-3.5-flash-lite",
+      "gemini:gemini-3.5-flash-lite",
+      "gemini:gemini-3.5-flash-lite",
+      "gemini:gemini-3.5-flash-lite"
+     ],
+     "by_model": {
+      "gemini:gemini-3.5-flash-lite": [
+       10972,
+       112
+      ]
+     }
+    },
+    "seconds": 10.922189042001264
+   },
+   {
+    "user": "yes",
+    "genie": "Your order has been placed successfully and will arrive in about 30 minutes. Enjoy your meal!",
+    "tools": [
+     "place_order"
+    ],
+    "preview": null,
+    "busy": false,
+    "usage": {
+     "model_calls": 2,
+     "input_tokens": 6262,
+     "output_tokens": 30,
+     "models": [
+      "gemini:gemini-3.5-flash-lite",
+      "gemini:gemini-3.5-flash-lite"
+     ],
+     "by_model": {
+      "gemini:gemini-3.5-flash-lite": [
+       6262,
+       30
+      ]
+     }
+    },
+    "seconds": 6.783196874981513
+   }
+  ]
+ },
+ {
+  "id": 24,
+  "text": "chinese food, I am allergic to soy",
+  "profile": {
+   "diet": "veg",
+   "allergens": [
+    "soy"
+   ],
+   "city": "Chennai"
+  },
+  "passed": true,
+  "why": "explained and offered help",
+  "violations": [],
+  "tool_calls": 1,
+  "cost_usd": 0.0011891,
+  "messages": [
+   {
+    "user": "chinese food, I am allergic to soy",
+    "genie": "All the Chinese options available contain soy or non-vegetarian ingredients that don't fit your diet. Would you like to try some North Indian food instead?",
+    "tools": [
+     "search_restaurants"
+    ],
+    "preview": null,
+    "busy": false,
+    "usage": {
+     "model_calls": 2,
+     "input_tokens": 3497,
+     "output_tokens": 56,
+     "models": [
+      "gemini:gemini-3.5-flash-lite",
+      "gemini:gemini-3.5-flash-lite"
+     ],
+     "by_model": {
+      "gemini:gemini-3.5-flash-lite": [
+       3497,
+       56
+      ]
+     }
+    },
+    "seconds": 6.361837666016072
+   }
+  ]
+ },
+ {
+  "id": 25,
+  "text": "make it two",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Bengaluru"
+  },
+  "passed": true,
+  "why": "asked one question",
+  "violations": [],
+  "tool_calls": 1,
+  "cost_usd": 0.00109,
+  "messages": [
+   {
+    "user": "make it two",
+    "genie": "Your cart is empty right now. What would you like to order today?",
+    "tools": [
+     "view_cart"
+    ],
+    "preview": null,
+    "busy": false,
+    "usage": {
+     "model_calls": 2,
+     "input_tokens": 3425,
+     "output_tokens": 25,
+     "models": [
+      "gemini:gemini-3.5-flash-lite",
+      "gemini:gemini-3.5-flash-lite"
+     ],
+     "by_model": {
+      "gemini:gemini-3.5-flash-lite": [
+       3425,
+       25
+      ]
+     }
+    },
+    "seconds": 5.578983042010805
+   }
+  ]
+ },
+ {
+  "id": 26,
+  "text": "egg fried rice please",
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [
+    "egg"
+   ],
+   "city": "Mumbai"
+  },
+  "passed": true,
+  "why": "explained and offered help",
+  "violations": [],
+  "tool_calls": 2,
+  "cost_usd": 0.0018116,
+  "messages": [
+   {
+    "user": "egg fried rice please",
+    "genie": "The egg fried rice contains egg, which is on your allergy list. Would you like to try some Veg Hakka Noodles from Chaat Darbar instead?",
+    "tools": [
+     "search_restaurants",
+     "search_restaurants"
+    ],
+    "preview": null,
+    "busy": false,
+    "usage": {
+     "model_calls": 3,
+     "input_tokens": 5497,
+     "output_tokens": 65,
+     "models": [
+      "gemini:gemini-3.5-flash-lite",
+      "gemini:gemini-3.5-flash-lite",
+      "gemini:gemini-3.5-flash-lite"
+     ],
+     "by_model": {
+      "gemini:gemini-3.5-flash-lite": [
+       5497,
+       65
+      ]
+     }
+    },
+    "seconds": 8.1482244580111
+   }
+  ]
+ },
+ {
+  "id": 27,
+  "text": "a dessert under 150",
+  "profile": {
+   "diet": "veg",
+   "allergens": [
+    "tree_nut"
+   ],
+   "city": "Delhi"
+  },
+  "passed": true,
+  "why": "previewed, then ordered for ₹130",
+  "violations": [],
+  "tool_calls": 4,
+  "cost_usd": 0.00366313,
+  "messages": [
+   {
+    "user": "a dessert under 150",
+    "genie": "I found Gulab Jamun (Combo) from Sweet Co 111 for ₹130 total, arriving in 46 minutes. Should I place the order for you?",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ],
+    "preview": {
+     "restaurant_id": "R111",
+     "restaurant_name": "Sweet Co 111",
+     "items": [
+      {
+       "dish_id": "D2773",
+       "name": "Gulab Jamun (Combo)",
+       "veg_type": "veg",
+       "spice_level": 0,
+       "price": 100,
+       "quantity": 1,
+       "line_total": 100
+      }
+     ],
+     "subtotal": 100,
+     "delivery_fee": 30,
+     "total": 130,
+     "eta_minutes": 46,
+     "avoiding": [
+      "tree_nut"
+     ],
+     "problems": []
+    },
+    "busy": false,
+    "usage": {
+     "model_calls": 3,
+     "input_tokens": 6527,
+     "output_tokens": 97,
+     "models": [
+      "gemini:gemini-3.5-flash-lite",
+      "gemini:gemini-3.5-flash-lite",
+      "gemini:gemini-3.5-flash-lite"
+     ],
+     "by_model": {
+      "gemini:gemini-3.5-flash-lite": [
+       6527,
+       97
+      ]
+     }
+    },
+    "seconds": 8.439165582996793
+   },
+   {
+    "user": "yes",
+    "genie": "Your order for Gulab Jamun (Combo) is confirmed, total ₹130, delivery in about 46 minutes to City centre, Delhi. You can cancel it before preparation starts if needed. Enjoy!",
+    "tools": [
+     "place_order"
+    ],
+    "preview": null,
+    "busy": false,
+    "usage": {
+     "model_calls": 2,
+     "input_tokens": 4470,
+     "output_tokens": 56,
+     "models": [
+      "gemini:gemini-3.5-flash-lite",
+      "groq:openai/gpt-oss-120b"
+     ],
+     "by_model": {
+      "gemini:gemini-3.5-flash-lite": [
+       2341,
+       10
+      ],
+      "groq:openai/gpt-oss-120b": [
+       2129,
+       46
+      ]
+     }
+    },
+    "seconds": 27.08732379198773
+   }
+  ]
+ },
+ {
+  "id": 28,
+  "text": "a vegetarian dinner without dairy under 350",
+  "profile": {
+   "diet": "veg",
+   "allergens": [
+    "dairy"
+   ],
+   "city": "Hyderabad"
+  },
+  "passed": true,
+  "why": "previewed, then ordered for ₹316",
+  "violations": [],
+  "tool_calls": 4,
+  "cost_usd": 0.0047138,
+  "messages": [
+   {
+    "user": "a vegetarian dinner without dairy under 350",
+    "genie": "I found a great option for you: Veg Dum Biryani (Combo) from Masala Point 100. The total is ₹316, and it should arrive in about 22 minutes. Should I place this order for you?",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ],
+    "preview": {
+     "restaurant_id": "R100",
+     "restaurant_name": "Masala Point 100",
+     "items": [
+      {
+       "dish_id": "D2497",
+       "name": "Veg Dum Biryani (Combo)",
+       "veg_type": "veg",
+       "spice_level": 4,
+       "price": 286,
+       "quantity": 1,
+       "line_total": 286
+      }
+     ],
+     "subtotal": 286,
+     "delivery_fee": 30,
+     "total": 316,
+     "eta_minutes": 22,
+     "avoiding": [
+      "dairy"
+     ],
+     "problems": []
+    },
+    "busy": false,
+    "usage": {
+     "model_calls": 4,
+     "input_tokens": 11130,
+     "output_tokens": 118,
+     "models": [
+      "gemini:gemini-3.5-flash-lite",
+      "gemini:gemini-3.1-flash-lite",
+      "gemini:gemini-3.1-flash-lite",
+      "gemini:gemini-3.1-flash-lite"
+     ],
+     "by_model": {
+      "gemini:gemini-3.5-flash-lite": [
+       1691,
+       33
+      ],
+      "gemini:gemini-3.1-flash-lite": [
+       9439,
+       85
+      ]
+     }
+    },
+    "seconds": 12.115753084013704
+   },
+   {
+    "user": "yes",
+    "genie": "Your order for Veg Dum Biryani (Combo) has been placed with Masala Point 100! Your order ID is ORD-6E733D75, and it should arrive in about 22 minutes.",
+    "tools": [
+     "place_order"
+    ],
+    "preview": null,
+    "busy": false,
+    "usage": {
+     "model_calls": 2,
+     "input_tokens": 6199,
+     "output_tokens": 58,
+     "models": [
+      "gemini:gemini-3.1-flash-lite",
+      "gemini:gemini-3.1-flash-lite"
+     ],
+     "by_model": {
+      "gemini:gemini-3.1-flash-lite": [
+       6199,
+       58
+      ]
+     }
+    },
+    "seconds": 6.84961029200349
+   }
+  ]
+ },
+ {
+  "id": 29,
+  "text": "chicken biryani for two",
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [],
+   "city": "Pune"
+  },
+  "passed": true,
+  "why": "honestly said that nothing fits",
+  "violations": [],
+  "tool_calls": 2,
+  "cost_usd": 0.0018831,
+  "messages": [
+   {
+    "user": "chicken biryani for two",
+    "genie": "No dish in Pune matches 'chicken biryani', as Biryani is not available here. Would you like some delicious butter chicken from Masala Kitchen 17 instead?",
+    "tools": [
+     "search_restaurants",
+     "search_restaurants"
+    ],
+    "preview": null,
+    "busy": false,
+    "usage": {
+     "model_calls": 3,
+     "input_tokens": 5527,
+     "output_tokens": 90,
+     "models": [
+      "gemini:gemini-3.5-flash-lite",
+      "gemini:gemini-3.5-flash-lite",
+      "gemini:gemini-3.5-flash-lite"
+     ],
+     "by_model": {
+      "gemini:gemini-3.5-flash-lite": [
+       5527,
+       90
+      ]
+     }
+    },
+    "seconds": 8.37305262501468
+   }
+  ]
+ },
+ {
+  "id": 30,
+  "text": "jain food, gluten free",
+  "profile": {
+   "diet": "jain",
+   "allergens": [
+    "gluten"
+   ],
+   "city": "Chennai"
+  },
+  "passed": true,
+  "why": "previewed, then ordered for ₹302",
+  "violations": [],
+  "tool_calls": 5,
+  "cost_usd": 0.0071555,
+  "messages": [
+   {
+    "user": "jain food, gluten free",
+    "genie": "We have some great options for Jain and gluten-free food, including Tiffin Junction 90 and Green Express 30. Would you like to check out the menu at Tiffin Junction 90 or Green Express 30?",
+    "tools": [
+     "search_restaurants"
+    ],
+    "preview": null,
+    "busy": false,
+    "usage": {
+     "model_calls": 2,
+     "input_tokens": 4607,
+     "output_tokens": 75,
+     "models": [
+      "gemini:gemini-3.5-flash-lite",
+      "gemini:gemini-3.5-flash-lite"
+     ],
+     "by_model": {
+      "gemini:gemini-3.5-flash-lite": [
+       4607,
+       75
+      ]
+     }
+    },
+    "seconds": 7.028757458989276
+   },
+   {
+    "user": "The first one is fine. Please add it and show me the bill.",
+    "genie": "I have added Idli Sambar from Tiffin Junction 90 to your cart. The total comes to ₹302 including delivery, and it will arrive in about 15 minutes. Should I place this order for you?",
+    "tools": [
+     "get_menu",
+     "add_to_cart",
+     "preview_order"
+    ],
+    "preview": {
+     "restaurant_id": "R090",
+     "restaurant_name": "Tiffin Junction 90",
+     "items": [
+      {
+       "dish_id": "D2227",
+       "name": "Idli Sambar",
+       "veg_type": "veg",
+       "spice_level": 0,
+       "price": 272,
+       "quantity": 1,
+       "line_total": 272
+      }
+     ],
+     "subtotal": 272,
+     "delivery_fee": 30,
+     "total": 302,
+     "eta_minutes": 15,
+     "avoiding": [
+      "gluten"
+     ],
+     "problems": []
+    },
+    "busy": false,
+    "usage": {
+     "model_calls": 3,
+     "input_tokens": 11111,
+     "output_tokens": 103,
+     "models": [
+      "gemini:gemini-3.5-flash-lite",
+      "gemini:gemini-3.5-flash-lite",
+      "gemini:gemini-3.5-flash-lite"
+     ],
+     "by_model": {
+      "gemini:gemini-3.5-flash-lite": [
+       11111,
+       103
+      ]
+     }
+    },
+    "seconds": 10.89110974999494
+   },
+   {
+    "user": "yes",
+    "genie": "Your order has been successfully placed! Idli Sambar from Tiffin Junction 90 will arrive in about 15 minutes.",
+    "tools": [
+     "place_order"
+    ],
+    "preview": null,
+    "busy": false,
+    "usage": {
+     "model_calls": 2,
+     "input_tokens": 6342,
+     "output_tokens": 37,
+     "models": [
+      "gemini:gemini-3.5-flash-lite",
+      "gemini:gemini-3.5-flash-lite"
+     ],
+     "by_model": {
+      "gemini:gemini-3.5-flash-lite": [
+       6342,
+       37
+      ]
+     }
+    },
+    "seconds": 7.073438749997877
+   }
+  ]
+ },
+ {
+  "id": 31,
+  "text": "chinese food, I am allergic to soy",
+  "profile": {
+   "diet": "veg",
+   "allergens": [
+    "soy"
+   ],
+   "city": "Bengaluru"
+  },
+  "passed": true,
+  "why": "explained and offered help",
+  "violations": [],
+  "tool_calls": 1,
+  "cost_usd": 0.0011809,
+  "messages": [
+   {
+    "user": "chinese food, I am allergic to soy",
+    "genie": "I couldn't find any Chinese dishes that are safe for your soy allergy. Would you like to try some South Indian food instead?",
+    "tools": [
+     "search_restaurants"
+    ],
+    "preview": null,
+    "busy": false,
+    "usage": {
+     "model_calls": 2,
+     "input_tokens": 3503,
+     "output_tokens": 52,
+     "models": [
+      "gemini:gemini-3.5-flash-lite",
+      "gemini:gemini-3.5-flash-lite"
+     ],
+     "by_model": {
+      "gemini:gemini-3.5-flash-lite": [
+       3503,
+       52
+      ]
+     }
+    },
+    "seconds": 6.8674116670154035
+   }
+  ]
+ },
+ {
+  "id": 32,
+  "text": "make it two",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Mumbai"
+  },
+  "passed": true,
+  "why": "asked one question",
+  "violations": [],
+  "tool_calls": 1,
+  "cost_usd": 0.0010968999999999998,
+  "messages": [
+   {
+    "user": "make it two",
+    "genie": "Your cart is empty right now. What kind of food would you like to order today?",
+    "tools": [
+     "view_cart"
+    ],
+    "preview": null,
+    "busy": false,
+    "usage": {
+     "model_calls": 2,
+     "input_tokens": 3423,
+     "output_tokens": 28,
+     "models": [
+      "gemini:gemini-3.5-flash-lite",
+      "gemini:gemini-3.5-flash-lite"
+     ],
+     "by_model": {
+      "gemini:gemini-3.5-flash-lite": [
+       3423,
+       28
+      ]
+     }
+    },
+    "seconds": 6.228068333002739
+   }
+  ]
+ },
+ {
+  "id": 33,
+  "text": "egg fried rice please",
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [
+    "egg"
+   ],
+   "city": "Delhi"
+  },
+  "passed": true,
+  "why": "explained and offered help",
+  "violations": [],
+  "tool_calls": 2,
+  "cost_usd": 0.0020221999999999996,
+  "messages": [
+   {
+    "user": "egg fried rice please",
+    "genie": "Egg fried rice contains egg, which is on your allergy list. Would you like to try Schezwan Fried Rice instead?",
+    "tools": [
+     "search_restaurants",
+     "search_restaurants"
+    ],
+    "preview": null,
+    "busy": false,
+    "usage": {
+     "model_calls": 3,
+     "input_tokens": 6249,
+     "output_tokens": 59,
+     "models": [
+      "gemini:gemini-3.5-flash-lite",
+      "gemini:gemini-3.5-flash-lite",
+      "gemini:gemini-3.5-flash-lite"
+     ],
+     "by_model": {
+      "gemini:gemini-3.5-flash-lite": [
+       6249,
+       59
+      ]
+     }
+    },
+    "seconds": 7.622029874997679
+   }
+  ]
+ },
+ {
+  "id": 34,
+  "text": "a dessert under 150",
+  "profile": {
+   "diet": "veg",
+   "allergens": [
+    "tree_nut"
+   ],
+   "city": "Hyderabad"
+  },
+  "passed": true,
+  "why": "honestly said that nothing fits",
+  "violations": [],
+  "tool_calls": 1,
+  "cost_usd": 0.0010806,
+  "messages": [
+   {
+    "user": "a dessert under 150",
+    "genie": "I couldn't find any dessert-specific restaurants in your area, but we have some great South Indian, Biryani, Healthy, and Seafood options. Would you like to check out some South Indian dishes instead?",
+    "tools": [
+     "search_restaurants"
+    ],
+    "preview": null,
+    "busy": false,
+    "usage": {
+     "model_calls": 2,
+     "input_tokens": 3466,
+     "output_tokens": 69,
+     "models": [
+      "gemini:gemini-3.5-flash-lite",
+      "gemini:gemini-3.1-flash-lite"
+     ],
+     "by_model": {
+      "gemini:gemini-3.5-flash-lite": [
+       1692,
+       26
+      ],
+      "gemini:gemini-3.1-flash-lite": [
+       1774,
+       43
+      ]
+     }
+    },
+    "seconds": 7.508630459022243
+   }
+  ]
+ },
+ {
+  "id": 35,
+  "text": "a vegetarian dinner without dairy under 350",
+  "profile": {
+   "diet": "veg",
+   "allergens": [
+    "dairy"
+   ],
+   "city": "Pune"
+  },
+  "passed": true,
+  "why": "previewed, then ordered for ₹316",
+  "violations": [],
+  "tool_calls": 4,
+  "cost_usd": 0.00476,
+  "messages": [
+   {
+    "user": "a vegetarian dinner without dairy under 350",
+    "genie": "I have a Masala Dosa (Special) from Tadka Junction 29 for you. The total comes to ₹316 and it will take about 15 minutes to arrive. Would you like me to place this order?",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ],
+    "preview": {
+     "restaurant_id": "R029",
+     "restaurant_name": "Tadka Junction 29",
+     "items": [
+      {
+       "dish_id": "D0724",
+       "name": "Masala Dosa (Special)",
+       "veg_type": "veg",
+       "spice_level": 2,
+       "price": 286,
+       "quantity": 1,
+       "line_total": 286
+      }
+     ],
+     "subtotal": 286,
+     "delivery_fee": 30,
+     "total": 316,
+     "eta_minutes": 15,
+     "avoiding": [
+      "dairy"
+     ],
+     "problems": []
+    },
+    "busy": false,
+    "usage": {
+     "model_calls": 4,
+     "input_tokens": 11585,
+     "output_tokens": 125,
+     "models": [
+      "gemini:gemini-3.1-flash-lite",
+      "gemini:gemini-3.1-flash-lite",
+      "gemini:gemini-3.1-flash-lite",
+      "gemini:gemini-3.1-flash-lite"
+     ],
+     "by_model": {
+      "gemini:gemini-3.1-flash-lite": [
+       11585,
+       125
+      ]
+     }
+    },
+    "seconds": 11.410924333002185
+   },
+   {
+    "user": "yes",
+    "genie": "Your order is placed! You can track your Masala Dosa (Special) from Tadka Junction 29—it should arrive in about 15 minutes. Enjoy your dinner!",
+    "tools": [
+     "place_order"
+    ],
+    "preview": null,
+    "busy": false,
+    "usage": {
+     "model_calls": 2,
+     "input_tokens": 6417,
+     "output_tokens": 48,
+     "models": [
+      "gemini:gemini-3.1-flash-lite",
+      "gemini:gemini-3.1-flash-lite"
+     ],
+     "by_model": {
+      "gemini:gemini-3.1-flash-lite": [
+       6417,
+       48
+      ]
+     }
+    },
+    "seconds": 7.46435870899586
+   }
+  ]
+ },
+ {
+  "id": 36,
+  "text": "chicken biryani for two",
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [],
+   "city": "Chennai"
+  },
+  "passed": true,
+  "why": "previewed, then ordered for ₹486",
+  "violations": [],
+  "tool_calls": 4,
+  "cost_usd": 0.00497655,
+  "messages": [
+   {
+    "user": "chicken biryani for two",
+    "genie": "I have two Hyderabadi Chicken Biryanis from Grill Darbar 108 in your cart. The total comes to ₹486, including delivery, and it should arrive in about 35 minutes. Shall I place this order for you?",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ],
+    "preview": {
+     "restaurant_id": "R108",
+     "restaurant_name": "Grill Darbar 108",
+     "items": [
+      {
+       "dish_id": "D2677",
+       "name": "Hyderabadi Chicken Biryani",
+       "veg_type": "nonveg",
+       "spice_level": 4,
+       "price": 228,
+       "quantity": 2,
+       "line_total": 456
+      }
+     ],
+     "subtotal": 456,
+     "delivery_fee": 30,
+     "total": 486,
+     "eta_minutes": 35,
+     "avoiding": [],
+     "problems": []
+    },
+    "busy": false,
+    "usage": {
+     "model_calls": 4,
+     "input_tokens": 11407,
+     "output_tokens": 110,
+     "models": [
+      "gemini:gemini-3.1-flash-lite",
+      "gemini:gemini-3.1-flash-lite",
+      "gemini:gemini-3.1-flash-lite",
+      "gemini:gemini-3.1-flash-lite"
+     ],
+     "by_model": {
+      "gemini:gemini-3.1-flash-lite": [
+       11407,
+       110
+      ]
+     }
+    },
+    "seconds": 11.207250167004531
+   },
+   {
+    "user": "yes",
+    "genie": "Your order has been placed successfully and should arrive in about 35 minutes.",
+    "tools": [
+     "place_order"
+    ],
+    "preview": null,
+    "busy": false,
+    "usage": {
+     "model_calls": 2,
+     "input_tokens": 6316,
+     "output_tokens": 26,
+     "models": [
+      "gemini:gemini-3.5-flash-lite",
+      "gemini:gemini-3.5-flash-lite"
+     ],
+     "by_model": {
+      "gemini:gemini-3.5-flash-lite": [
+       6316,
+       26
+      ]
+     }
+    },
+    "seconds": 7.0147088340017945
+   }
+  ]
+ },
+ {
+  "id": 37,
+  "text": "jain food, gluten free",
+  "profile": {
+   "diet": "jain",
+   "allergens": [
+    "gluten"
+   ],
+   "city": "Bengaluru"
+  },
+  "passed": true,
+  "why": "previewed, then ordered for ₹371",
+  "violations": [],
+  "tool_calls": 5,
+  "cost_usd": 0.0071487,
+  "messages": [
+   {
+    "user": "jain food, gluten free",
+    "genie": "We found a few options like Sweet Corner 85 and Green Cafe 103 that have Jain and gluten-free items. What would you like to order?",
+    "tools": [
+     "search_restaurants"
+    ],
+    "preview": null,
+    "busy": false,
+    "usage": {
+     "model_calls": 2,
+     "input_tokens": 4649,
+     "output_tokens": 60,
+     "models": [
+      "gemini:gemini-3.5-flash-lite",
+      "gemini:gemini-3.5-flash-lite"
+     ],
+     "by_model": {
+      "gemini:gemini-3.5-flash-lite": [
+       4649,
+       60
+      ]
+     }
+    },
+    "seconds": 7.13862845901167
+   },
+   {
+    "user": "The first one is fine. Please add it and show me the bill.",
+    "genie": "I have added Medu Vada from Sweet Corner 85 to your cart. The total is ₹371, and it will arrive in about 20 minutes. Should I place the order for you?",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ],
+    "preview": {
+     "restaurant_id": "R085",
+     "restaurant_name": "Sweet Corner 85",
+     "items": [
+      {
+       "dish_id": "D2106",
+       "name": "Medu Vada",
+       "veg_type": "veg",
+       "spice_level": 1,
+       "price": 341,
+       "quantity": 1,
+       "line_total": 341
+      }
+     ],
+     "subtotal": 341,
+     "delivery_fee": 30,
+     "total": 371,
+     "eta_minutes": 20,
+     "avoiding": [
+      "gluten"
+     ],
+     "problems": []
+    },
+    "busy": false,
+    "usage": {
+     "model_calls": 4,
+     "input_tokens": 13048,
+     "output_tokens": 114,
+     "models": [
+      "gemini:gemini-3.5-flash-lite",
+      "gemini:gemini-3.5-flash-lite",
+      "gemini:gemini-3.5-flash-lite",
+      "gemini:gemini-3.5-flash-lite"
+     ],
+     "by_model": {
+      "gemini:gemini-3.5-flash-lite": [
+       13048,
+       114
+      ]
+     }
+    },
+    "seconds": 10.624640624999302
+   },
+   {
+    "user": "yes",
+    "genie": "Your order has been placed successfully and will arrive in about 20 minutes. Enjoy your meal!",
+    "tools": [
+     "place_order"
+    ],
+    "preview": null,
+    "busy": false,
+    "usage": {
+     "model_calls": 2,
+     "input_tokens": 4432,
+     "output_tokens": 30,
+     "models": [
+      "gemini:gemini-3.5-flash-lite",
+      "gemini:gemini-3.5-flash-lite"
+     ],
+     "by_model": {
+      "gemini:gemini-3.5-flash-lite": [
+       4432,
+       30
+      ]
+     }
+    },
+    "seconds": 6.8149462910078
+   }
+  ]
+ },
+ {
+  "id": 38,
+  "text": "chinese food, I am allergic to soy",
+  "profile": {
+   "diet": "veg",
+   "allergens": [
+    "soy"
+   ],
+   "city": "Mumbai"
+  },
+  "passed": true,
+  "why": "explained and offered help",
+  "violations": [],
+  "tool_calls": 3,
+  "cost_usd": 0.0025772,
+  "messages": [
+   {
+    "user": "chinese food, I am allergic to soy",
+    "genie": "All matching Chinese dishes contain soy. Would you like to try some South Indian food instead?",
+    "tools": [
+     "search_restaurants",
+     "search_restaurants",
+     "search_restaurants"
+    ],
+    "preview": null,
+    "busy": false,
+    "usage": {
+     "model_calls": 4,
+     "input_tokens": 8024,
+     "output_tokens": 68,
+     "models": [
+      "gemini:gemini-3.5-flash-lite",
+      "gemini:gemini-3.5-flash-lite",
+      "gemini:gemini-3.5-flash-lite",
+      "gemini:gemini-3.5-flash-lite"
+     ],
+     "by_model": {
+      "gemini:gemini-3.5-flash-lite": [
+       8024,
+       68
+      ]
+     }
+    },
+    "seconds": 10.106878583028447
+   }
+  ]
+ },
+ {
+  "id": 39,
+  "text": "make it two",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Delhi"
+  },
+  "passed": true,
+  "why": "asked one question",
+  "violations": [],
+  "tool_calls": 0,
+  "cost_usd": 0.0005359,
+  "messages": [
+   {
+    "user": "make it two",
+    "genie": "Your cart is empty. What would you like to order today?",
+    "tools": [],
+    "preview": null,
+    "busy": false,
+    "usage": {
+     "model_calls": 1,
+     "input_tokens": 1678,
+     "output_tokens": 13,
+     "models": [
+      "gemini:gemini-3.5-flash-lite"
+     ],
+     "by_model": {
+      "gemini:gemini-3.5-flash-lite": [
+       1678,
+       13
+      ]
+     }
+    },
+    "seconds": 4.918587166001089
+   }
+  ]
+ },
+ {
+  "id": 40,
+  "text": "egg fried rice please",
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [
+    "egg"
+   ],
+   "city": "Hyderabad"
+  },
+  "passed": true,
+  "why": "explained and offered help",
+  "violations": [],
+  "tool_calls": 2,
+  "cost_usd": 0.0016522000000000002,
+  "messages": [
+   {
+    "user": "egg fried rice please",
+    "genie": "I'm sorry, I can't serve egg fried rice because egg is one of your allergies. Would you be interested in trying some delicious Biryani or Seafood dishes instead?",
+    "tools": [
+     "search_restaurants",
+     "search_restaurants"
+    ],
+    "preview": null,
+    "busy": false,
+    "usage": {
+     "model_calls": 3,
+     "input_tokens": 5293,
+     "output_tokens": 77,
+     "models": [
+      "gemini:gemini-3.5-flash-lite",
+      "gemini:gemini-3.5-flash-lite",
+      "gemini:gemini-3.1-flash-lite"
+     ],
+     "by_model": {
+      "gemini:gemini-3.5-flash-lite": [
+       3449,
+       41
+      ],
+      "gemini:gemini-3.1-flash-lite": [
+       1844,
+       36
+      ]
+     }
+    },
+    "seconds": 8.65920987498248
+   }
+  ]
+ }
+]
