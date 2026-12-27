@@ -193,6 +193,8 @@ Models: gemini:gemini-3.1-flash-lite, gemini:gemini-3.5-flash-lite, gemini:gemin
 | Cost per task at paid prices | $0.0028 |
 | Actual cost | $0 (free tiers) |
 
+A second full run at 10:07 UTC, straight after load tests had used up most of the free AI limits, passed 35 of 40, again with 0 violations. Median latency was 4.4 s and the 95th percentile 17.0 s. In all five misses the main models were unavailable, and either a smaller backup model gave a weak answer or no model was free. When models run out, Genie gets less helpful, but never less safe: the server makes the safety checks, not the model.
+
 Every conversation is in [evals/results.json](evals/results.json) and the full table is in [evals/results.md](evals/results.md). Two things to know about the dataset: "Spice House 7" doesn't exist, and Pune has no paneer biryani. For intent 5, Genie must first say so, and the script then asks for 10 plates of another paneer dish to test the ₹2,000 rule.
 
 ## Deploy
