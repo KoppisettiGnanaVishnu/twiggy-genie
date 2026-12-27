@@ -1,3 +1,4 @@
+import json
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
@@ -361,3 +362,20 @@ def test_only_the_website_can_forget_an_allergen(client, new_user):
 )
 def test_everything_needs_a_token(client, method, path):
     assert client.request(method, path, json={}).status_code == 401
+
+
+def test_live_tracking_pushes_each_status(client, new_user):
+    headers = new_user(city="Bengaluru", diet="nonveg")["headers"]
+    client.post("/api/cart/items", json={"dish_id": "D0001"}, headers=headers)
+    preview = client.post("/api/orders/preview", headers=headers).json()
+    body = {"confirmation_id": preview["confirmation_id"]}
+    order_id = client.post("/api/orders", json=body, headers=headers).json()["order"]["id"]
+    with db.transaction() as conn:  # almost delivered, so the test only waits for the last step
+        conn.execute(
+            "UPDATE orders SET placed_at = now() - interval '358 seconds' WHERE id = %s", (order_id,)
+        )
+    stream = client.get(f"/api/orders/{order_id}/events", headers=headers).text
+    seen = [json.loads(x[6:])["status"] for x in stream.splitlines() if x.startswith("data: ")]
+    assert seen == ["OUT_FOR_DELIVERY", "DELIVERED"]
+    other = new_user()["headers"]
+    assert client.get(f"/api/orders/{order_id}/events", headers=other).status_code == 404

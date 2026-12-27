@@ -1,6 +1,13 @@
-"""Cart, preview and orders."""
+"""Cart, preview, orders and live tracking."""
 
+import time
+from collections.abc import AsyncIterator
+from uuid import UUID
+
+import anyio
+import anyio.to_thread
 from fastapi import APIRouter, Response
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from core import cart, orders
@@ -11,6 +18,10 @@ from db import transaction
 from .deps import CurrentUser
 
 router = APIRouter(prefix="/api")
+
+LIVE_SECONDS = 100    # below Vercel's limit for one request; the website then reconnects
+LOOK_EVERY = 3        # seconds between looks at the order
+FINISHED = ("DELIVERED", "CANCELLED")
 
 
 class AddItem(BaseModel):
@@ -73,6 +84,32 @@ def list_orders(user_id: CurrentUser) -> list[Order]:
 
 @router.get("/orders/{order_id}")
 def track_order(order_id: str, user_id: CurrentUser) -> Order:
+    with transaction() as conn:
+        return orders.track_order(conn, user_id, order_id)
+
+
+@router.get("/orders/{order_id}/events")
+def follow_order(order_id: str, user_id: CurrentUser) -> StreamingResponse:
+    """Pushes the order each time its status changes (server-sent events)."""
+    first = _load_order(user_id, order_id)  # a wrong id fails here, before the stream starts
+
+    async def events() -> AsyncIterator[str]:
+        order, shown = first, None
+        stop_at = time.monotonic() + LIVE_SECONDS
+        while time.monotonic() < stop_at:
+            if order.status != shown:
+                shown = order.status
+                yield f"data: {order.model_dump_json()}\n\n"
+            if shown in FINISHED:
+                return
+            await anyio.sleep(LOOK_EVERY)
+            order = await anyio.to_thread.run_sync(_load_order, user_id, order_id)
+
+    headers = {"Cache-Control": "no-cache", "X-Accel-Buffering": "no"}
+    return StreamingResponse(events(), media_type="text/event-stream", headers=headers)
+
+
+def _load_order(user_id: UUID, order_id: str) -> Order:
     with transaction() as conn:
         return orders.track_order(conn, user_id, order_id)
 
