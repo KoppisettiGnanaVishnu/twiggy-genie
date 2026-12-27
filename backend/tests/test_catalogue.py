@@ -232,6 +232,7 @@ def test_filters_of_the_full_list(conn):
     ("vegetarian dinner", lambda d: d["veg_type"] == "veg"),
     ("jain food", lambda d: d["jain_friendly"]),
     ("something dairy-free", lambda d: "dairy" not in d["allergens"]),
+    ("veg dinner without dairy", lambda d: d["veg_type"] == "veg" and "dairy" not in d["allergens"]),
     ("gluten free meal", lambda d: "gluten" not in d["allergens"]),
     ("spicy paneer", lambda d: "Paneer" in d["name"] and d["spice_level"] >= 3),
     ("dessert", lambda d: RESTAURANTS[d["restaurant_id"]]["cuisine"] == "Desserts"),
@@ -239,6 +240,12 @@ def test_filters_of_the_full_list(conn):
 def test_a_whole_wish_in_the_query_is_understood(search, query, fits):
     found = [DISHES[d.id] for r in search(query=query, limit=20).restaurants for d in r.dishes]
     assert found and all(fits(d) for d in found)
+
+
+def test_a_diet_given_as_a_cuisine_is_understood(search):
+    found = [DISHES[d.id] for r in search(cuisine="vegetarian", limit=20).restaurants for d in r.dishes]
+    assert found and all(d["veg_type"] == "veg" for d in found)
+    assert "No Martian restaurant" in search(cuisine="Martian").note
 
 
 def test_a_wish_never_loosens_the_profile(search):

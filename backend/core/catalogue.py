@@ -202,7 +202,9 @@ def _read_wish(query: str) -> tuple[str, set[str], set[str], bool]:
     ever added, so a wish can make a search stricter but never looser.
     """
     diets, allergens, left, spicy = set(), set(), [], False
-    for word in re.findall(r"[\w-]+", re.sub(r"[ -]free\b", "-free", query.lower())):
+    wish = re.sub(r"[ -]free\b", "-free", query.lower())
+    wish = re.sub(r"\b(?:without|no) ([\w-]+)", r"\1-free", wish)
+    for word in re.findall(r"[\w-]+", wish):
         blocked = allergens_named(word.removesuffix("-free")) if word.endswith("-free") else []
         if blocked:
             allergens.update(blocked)
@@ -273,7 +275,14 @@ def search(conn: Connection, user_id: UUID, filters: SearchFilters) -> SearchRes
         dishes = found
 
     if filters.cuisine:
-        dishes = [d for d in dishes if d["cuisine"].lower() == filters.cuisine.strip().lower()]
+        found = [d for d in dishes if d["cuisine"].lower() == filters.cuisine.strip().lower()]
+        if not found:  # perhaps it isn't a cuisine at all, such as "vegetarian"
+            name, more_diets, more_allergens, spicy = _read_wish(filters.cuisine)
+            if not name and not spicy:
+                found = dishes
+                diets |= more_diets
+                allergens |= more_allergens
+        dishes = found
         if not dishes:
             return result(f"No {filters.cuisine} restaurant in {city} matches. Cuisines here: {cuisines}.")
 
