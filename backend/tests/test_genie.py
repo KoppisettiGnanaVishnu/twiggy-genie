@@ -15,7 +15,9 @@ from starlette.routing import Route
 
 import seed
 from genie import llm
-from genie.understand import is_only_yes, is_yes, language_of, mentioned_allergens
+from genie.understand import (
+    is_only_yes, is_yes, language_of, mentioned_allergens, spending_limit, wants_more,
+)
 
 from .conftest import serve
 
@@ -146,7 +148,7 @@ ORDER = ([call("add_to_cart", dish_id="D0001")], [call("preview_order")], "Shall
 def test_search_preview_yes_order(chat):
     c = chat(diet="veg", allergens=["peanut"])
     events = c.say(
-        "order something spicy under 300", [call("search_restaurants", min_spice=3, max_total=300)],
+        "order something spicy under 400", [call("search_restaurants", min_spice=3, max_total=400)],
         *ORDER,
     )
     kinds = [e["type"] for e in events]
@@ -187,8 +189,7 @@ def test_a_yes_does_not_cover_a_changed_cart(chat):
         [call("place_order")], "Hm",
     )
     assert "hasn't said yes" in refusals(events)[0] and c.orders() == []
-    # The same, when the cart changes on the website instead.
-    c.say("order it", [call("preview_order")], "Shall I?")
+    # Genie showed the new bill by itself. Now the cart changes on the website instead.
     c.http.patch("/api/cart/items/D0001", json={"quantity": 9})
     events = c.say("yes")
     assert "changed after the preview" in refusals(events)[0] and c.orders() == []
@@ -462,3 +463,71 @@ def test_if_every_model_is_slow_one_gets_more_time(chat, model, monkeypatch):
     # Two are too slow, then the first is asked again and may take longer than QUICK.
     events = chat().say("hello", 5.0, 5.0, 1.0, "Sorry, that took a while.")
     assert text(events).strip() == "Sorry, that took a while."
+
+
+# --- Spending limits ------------------------------------------------------------------------
+
+# Two dishes of one open restaurant. The limit includes the ₹30 delivery fee.
+VEG = [d for d in DISHES.values() if d["restaurant_id"] == "R001" and d["veg_type"] == "veg"]
+CHEAP = min(VEG, key=lambda d: d["price"])
+DEAR = max(VEG, key=lambda d: d["price"])
+LIMIT = CHEAP["price"] + 30
+
+
+def test_a_model_cannot_go_over_the_limit(chat, model):
+    c = chat()
+    events = c.say(
+        f"something under {LIMIT}", [call("search_restaurants")],
+        [call("add_to_cart", dish_id=DEAR["id"])], "That one costs more than you wanted.",
+    )
+    # The limit was added to the search, and the dear dish was taken out again.
+    found = json.loads(model.requests[1][1]["messages"][-1]["content"])
+    prices = [d["price"] for r in found["restaurants"] for d in r["dishes"]]
+    assert prices and max(prices) + 30 <= LIMIT
+    assert "the user's limit is" in refusals(events)[0]
+    assert c.http.get("/api/cart").json()["items"] == []
+    # The limit still counts in the next message, and a dish that fits is fine.
+    events = c.say("ok show me the bill", [call("add_to_cart", dish_id=CHEAP["id"])], *ORDER[1:])
+    assert refusals(events) == [] and any(e["type"] == "preview" for e in events)
+
+
+def test_the_user_can_go_over_their_own_limit(chat):
+    c = chat()
+    c.say(f"upma under {LIMIT}", [call("add_to_cart", dish_id=CHEAP["id"])], *ORDER[1:])
+    more = [call("update_cart_item", dish_id=CHEAP["id"], quantity=2)]
+    assert refusals(c.say("make it two", more, *ORDER[1:])) == []
+    c = chat()
+    dear = [call("add_to_cart", dish_id=DEAR["id"])]
+    c.say(f"dosa under {LIMIT}", dear, "It costs more. Do you want it anyway?")
+    assert refusals(c.say("yes, get it anyway", dear, *ORDER[1:])) == []
+
+
+def test_the_bill_is_shown_even_if_the_model_forgets(chat):
+    c = chat()
+    events = c.say("order rava upma", [call("add_to_cart", dish_id="D0001")], "Added it.")
+    assert any(e["type"] == "preview" for e in events) and "Shall I place" in text(events)
+    c.say("yes")
+    assert len(c.orders()) == 1
+
+
+def test_a_yes_to_another_question_places_nothing(chat):
+    c = chat()
+    events = c.say("order rava upma", [call("add_to_cart", dish_id="D0001")], "Added. A drink too?")
+    assert not any(e["type"] == "preview" for e in events)
+    c.say("yes", "Which drink?")
+    assert c.orders() == []
+
+
+@pytest.mark.parametrize("message, limit", [
+    ("order something spicy under 300 that arrives in 30 minutes", 300), ("under ₹1,200", 1200),
+    ("300 ke andar kuch spicy", 300), ("my budget is 500", 500), ("something below rs. 250", 250),
+    ("within 30 minutes", None), ("dessert under 300 calories", None), ("dosas under 100 each", None),
+    ("order 10 paneer biryanis", None), ("Spice House 78", None), ("within 30 min, max 400", 400),
+])
+def test_spending_limit(message, limit):
+    assert spending_limit(message) == limit
+
+
+def test_wants_more():
+    assert wants_more("make it two") and wants_more("3 plates please")
+    assert not wants_more("The first one is fine. Please add it and show me the bill.")

@@ -177,6 +177,8 @@ Code, not the AI, decides these things:
 - **Placing an order.** `place_order` is blocked unless the user clearly said yes to a preview from an earlier message. The AI never sees a confirmation id.
 - **Allergens mentioned in chat.** "No peanuts" is also found by word rules in `genie/understand.py`, and then blocked for the whole order.
 - **A plain "yes".** Code places the order at once, without asking an AI. The user already agreed to one exact bill, so nothing is left to decide. If the bill changed or got too old, Genie shows the new one and asks again.
+- **Spending limits said in chat.** "Under 300" is found by word rules, added to every search, and any dish that goes over it is taken out again. Only the user can lift it, for example with "make it two".
+- **Showing the bill.** If the AI fills the cart and stops, code shows the bill.
 - **Swaps.** "Swap the paneer" can't be previewed until the old dish is out and a different one is in.
 - **When to stop.** One message can use at most 8 AI calls.
 

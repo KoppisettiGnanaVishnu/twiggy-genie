@@ -17,7 +17,7 @@ import httpx2
 from mcp.client.client import Client
 from mcp.client.streamable_http import streamable_http_client
 
-from core.cart import avoid_for_this_order, view_cart
+from core.cart import Cart, avoid_for_this_order, view_cart
 from core.diet import allergens_named
 from core.orders import usual_dishes
 from core.users import get_profile
@@ -25,7 +25,9 @@ from db import transaction
 from mcp_server import mcp_app
 
 from . import llm, store
-from .understand import is_only_yes, is_yes, language_of, mentioned_allergens, wants_swap
+from .understand import (
+    is_only_yes, is_yes, language_of, mentioned_allergens, spending_limit, wants_more, wants_swap,
+)
 
 logger = logging.getLogger("genie")
 
@@ -152,8 +154,8 @@ def _short_result(tool: str, data: dict) -> dict:
 
 def _load_context(
     conn: Any, user_id: UUID, state: dict, language: str
-) -> tuple[str, set[str]]:
-    """The facts the model needs for this message, and the ids of the dishes in the cart."""
+) -> tuple[str, Cart]:
+    """The facts the model needs for this message, and the cart."""
     profile = get_profile(conn, user_id)
     cart = view_cart(conn, user_id)
     now = datetime.now(ZoneInfo("Asia/Kolkata"))
@@ -168,7 +170,7 @@ def _load_context(
         "last_search": state.get("last_search"),
     }
     text = "Current facts:\n" + json.dumps(facts, ensure_ascii=False, separators=(",", ":"))
-    return text, {item.dish_id for item in cart.items}
+    return text, cart
 
 
 # --- What the user sees ---------------------------------------------------------------------
@@ -226,6 +228,35 @@ class Turn:
         # Set when the user asked for a swap: the dishes that were in the cart before it.
         self.swapping_from: set[str] = set()
         self.cart_now: set[str] = set()
+        self.quantities: dict[str, int] = {}
+        self.total = 0
+        self.unbilled = False  # the cart changed and the user hasn't seen the new bill
+
+    def know_cart(self, cart: dict) -> None:
+        self.quantities = {item["dish_id"]: item["quantity"] for item in cart["items"]}
+        self.total = cart["total"]
+
+    def set_limit(self, message: str) -> None:
+        """Remembers "under 300" for this order. The model can't forget or raise it."""
+        state = self.state
+        if limit := spending_limit(message):
+            # With food in the cart already, the limit is for what is added to it.
+            adding = bool(self.quantities) and not wants_swap(message)
+            state["limit"] = {"amount": limit, "highest_total": limit + self.total * adding}
+        elif wants_more(message) or (state.get("asked_over_limit") and is_yes(message)):
+            state["limit"] = None
+        state["asked_over_limit"] = False
+
+    def _over_limit(self, total: int) -> str | None:
+        limit = self.state.get("limit")
+        if not limit or total <= limit["highest_total"]:
+            return None
+        self.state["asked_over_limit"] = True
+        return (
+            f"OVER_LIMIT: That makes the total ₹{total}, but the user's limit is "
+            f"₹{limit['amount']}. Search again for something cheaper. If nothing fits, tell the "
+            "user and ask if they want to spend more."
+        )
 
     def expect_swap(self, dish_ids: set[str]) -> None:
         self.swapping_from, self.cart_now = dish_ids, dish_ids
@@ -259,11 +290,24 @@ class Turn:
                 )
         if name == "search_restaurants" and inputs.get("exclude_allergens"):
             await self._remember_allergens(inputs["exclude_allergens"])
+        if name == "search_restaurants" and (limit := self.state.get("limit")):
+            # The delivery fee is already paid for when the cart has food.
+            field = "max_price" if self.quantities else "max_total"
+            given = inputs.get(field)
+            amount = limit["amount"]
+            inputs[field] = min(given, amount) if isinstance(given, int) and given > 0 else amount
+        if name == "preview_order" and self.swapping_from:
+            # During a swap both dishes can be in the cart, so the limit is checked at the end.
+            if reason := self._over_limit(self.total):
+                return self._refused(name, reason)
 
         result = await self.mcp.call_tool(name, inputs)
         if result.is_error:
             return self._refused(name, _error_text(result))
         data = result.structured_content
+        if name in ("add_to_cart", "update_cart_item") and not self.swapping_from:
+            if data["total"] > self.total and (reason := self._over_limit(data["total"])):
+                return await self._undo(name, str(inputs["dish_id"]).strip().upper(), reason)
         self._update_state(name, data)
 
         step = {"tool": name, "ok": True, "text": _describe(name, data)}
@@ -281,6 +325,31 @@ class Turn:
         short = _short_result(name, data)
         return json.dumps(short, ensure_ascii=False, separators=(",", ":")), events
 
+    async def show_bill(self, said: list[str], hinglish: bool) -> list[dict]:
+        """Some models fill the cart and stop. The user must always see the bill, so we show it.
+
+        If the model asked something else, we stay out. Otherwise a yes to that question could be
+        taken as a yes to the bill.
+        """
+        if not self.unbilled or any("?" in part for part in said):
+            return []
+        _, events = await self.run_tool("preview_order", "{}")
+        if not events[0]["ok"]:
+            return []
+        said.append(f"Total ₹{self.total} hai. Order kar doon?" if hinglish else
+                    f"That comes to ₹{self.total} in total. Shall I place the order?")
+        return [*events, {"type": "text", "text": said[-1]}]
+
+    async def _undo(self, name: str, dish_id: str, reason: str) -> tuple[str, list[dict]]:
+        """Puts the dish back to the quantity it had before this tool call."""
+        before = {"dish_id": dish_id, "quantity": self.quantities.get(dish_id, 0)}
+        result = await self.mcp.call_tool("update_cart_item", before)
+        text, events = self._refused(name, reason)
+        if not result.is_error:
+            self._update_state("update_cart_item", result.structured_content)
+            events.append({"type": "cart", "cart": result.structured_content})
+        return text, events
+
     def _refused(self, name: str, reason: str) -> tuple[str, list[dict]]:
         plain = reason.split(": ", 1)[-1]
         step = {"tool": name, "ok": False, "text": plain[:200]}
@@ -292,14 +361,20 @@ class Turn:
             self.state["last_search"] = _short_result(name, data)["restaurants"]
         elif name == "preview_order":
             self.state["pending"] = data["confirmation_id"]
+            self.state["asked_over_limit"] = False
             self.approved = False  # a new preview needs a new yes
+            self.unbilled = False
         elif name == "place_order":
             self.state["pending"] = data["second_confirmation_id"]
             self.approved = False
             if data["placed"]:
                 self.state.pop("last_search", None)
+                self.state.pop("limit", None)
         elif name in ("add_to_cart", "update_cart_item"):
-            self.cart_now = {item["dish_id"] for item in data["items"]}
+            changed = self.unbilled or data["total"] != self.total
+            self.unbilled = changed and bool(data["items"])
+            self.know_cart(data)
+            self.cart_now = set(self.quantities)
             self.state["pending"] = None  # the old preview no longer matches the cart
             self.approved = False
 
@@ -383,9 +458,11 @@ async def reply_to(
         tools = _tools_for_model((await mcp.list_tools()).tools)
         said_before = [m["text"] for m in history if m["role"] == "user"]
         language = language_of([*said_before, message])
-        context, in_cart = await in_database(_load_context, user_id, state, language)
+        context, cart = await in_database(_load_context, user_id, state, language)
+        turn.know_cart(cart.model_dump())
+        turn.set_limit(message)
         if wants_swap(message):
-            turn.expect_swap(in_cart)
+            turn.expect_swap(set(turn.quantities))
         messages: list[dict] = [{"role": "system", "content": f"{PROMPT}\n{context}"}]
         messages += [{"role": m["role"], "content": m["text"]} for m in history]
         messages.append({"role": "user", "content": message})
@@ -423,15 +500,21 @@ async def reply_to(
                     for event in events:
                         yield event
                     messages.append({"role": "tool", "tool_call_id": call["id"], "content": output})
-            if not said or (not agreed and turn.steps and reply.tool_calls):
+            events = await turn.show_bill(said, language.startswith("Hinglish"))
+            for event in events:
+                yield event
+            if not said or (not events and not agreed and turn.steps and reply.tool_calls):
                 said.append(_fallback_text(turn.steps))
                 yield {"type": "text", "text": said[-1]}
         except llm.ModelsUnavailable as error:
             logger.warning("No AI model answered: %s", error)
-            if turn.steps:  # some work is already done, so tell the user where things stand
+            events = await turn.show_bill(said, language.startswith("Hinglish"))
+            for event in events:
+                yield event
+            if turn.steps and not events:  # some work is done, so tell the user where things stand
                 said.append(_fallback_text(turn.steps))
                 yield {"type": "text", "text": said[-1]}
-            else:
+            elif not turn.steps:
                 said.append(
                     "My AI service is busy right now. Please try again in a minute. "
                     "You can still order from the menu."

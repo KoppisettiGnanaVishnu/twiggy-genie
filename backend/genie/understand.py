@@ -3,7 +3,8 @@
 1. Did the user really say yes?
 2. Did the user mention an allergen?
 3. Did the user ask to swap a dish?
-4. Which language should the reply be in?
+4. Did the user set a spending limit?
+5. Which language should the reply be in?
 
 All are simple word rules, so they give the same answer every time and can be tested.
 """
@@ -49,6 +50,32 @@ def is_only_yes(message: str) -> bool:
 
 def wants_swap(message: str) -> bool:
     return bool(re.search(r"\b(swap|replace|exchange|badal|badlo)\b", message.lower()))
+
+
+_NUMBER = r"(?:₹|rs\.?|inr)?\s*(\d[\d,]{1,6})(?![\d,])"
+_LIMIT_FIRST = re.compile(  # "under ₹300", "budget is 500", but not "within 30 minutes"
+    r"\b(?:under|below|within|less than|cheaper than|up ?to|max(?:imum)?(?: of)?|at most|"
+    r"(?:not|no) more than|budget(?: is| of| to)?)\s*" + _NUMBER +
+    r"(?!\s*(?:min|hour|hr|km|cal|kcal|%|star))"
+)
+_LIMIT_LAST = re.compile(_NUMBER + r"\s*(?:rupees|rs)?\s*(?:ke andar|se kam|tak|or less|max)\b")
+
+
+def spending_limit(message: str) -> int | None:
+    """The most the user wants to pay for this order, in rupees. None if they didn't say."""
+    text = message.lower()
+    if re.search(r"\b(?:each|per (?:person|head|plate|dish))\b", text):
+        return None  # a limit for one plate says nothing about the total
+    found = _LIMIT_FIRST.search(text) or _LIMIT_LAST.search(text)
+    return int(found.group(1).replace(",", "")) if found else None
+
+
+def wants_more(message: str) -> bool:
+    """Asks for a bigger order or no limit, so an older limit no longer counts: "make it two"."""
+    return bool(re.search(
+        r"\b(?:make it|double|another|one more|extra|two|three|four|five|six|ten|"
+        r"\d\d? (?:of|more|plates?)|any price|no limit|no budget)\b", message.lower(),
+    ))
 
 
 _HINGLISH = {

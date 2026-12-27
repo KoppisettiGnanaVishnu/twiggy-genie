@@ -105,6 +105,7 @@ erDiagram
 | A total above ₹2,000 | The first confirmation returns a second id, so the user is asked again | `core/orders.py` |
 | Prompt injection in descriptions | The text is never loaded from the database, so no model can read it | `core/catalogue.py` |
 | The model missing "no peanuts" | Word rules find allergens too. They can only make an order stricter | `genie/understand.py` |
+| The model going over "under 300" | Word rules find the limit. Code adds it to searches and undoes a dish that goes over it | `genie/agent.py` |
 | A misspelt tool input | Refused. Ignoring it could silently switch off an allergy filter | `mcp_server.py` |
 | The model faking a swap | A preview is refused until the old dish is gone and a new one is in the cart | `genie/agent.py` |
 | The model showing its reasoning | The first words of each reply are checked, and a bad reply goes to the next model | `genie/llm.py` |
